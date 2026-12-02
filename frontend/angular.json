@@ -27,7 +27,8 @@
                                                                                                      {
                                                                                                          "glob":  "**/*",
                                                                                                          "input":  "public"
-                                                                                                     }
+                                                                                                     },
+                                                                                                     "src/_redirects"
                                                                                                  ],
                                                                                       "styles":  [
                                                                                                      "node_modules/bootstrap/dist/css/bootstrap.min.css",
@@ -54,12 +55,24 @@
                                                                                                                                     "maximumError":  "8kB"
                                                                                                                                 }
                                                                                                                             ],
-                                                                                                                "outputHashing":  "all"
+                                                                                                                "outputHashing":  "all",
+                                                                                                                "fileReplacements":  [
+                                                                                                                                         {
+                                                                                                                                             "with":  "src/environments/environment.prod.ts",
+                                                                                                                                             "replace":  "src/environments/environment.ts"
+                                                                                                                                         }
+                                                                                                                                     ]
                                                                                                             },
                                                                                              "development":  {
                                                                                                                  "optimization":  false,
                                                                                                                  "extractLicenses":  false,
-                                                                                                                 "sourceMap":  true
+                                                                                                                 "sourceMap":  true,
+                                                                                                                 "fileReplacements":  [
+                                                                                                                                          {
+                                                                                                                                              "with":  "src/environments/environment.development.ts",
+                                                                                                                                              "replace":  "src/environments/environment.ts"
+                                                                                                                                          }
+                                                                                                                                      ]
                                                                                                              }
                                                                                          },
                                                                       "defaultConfiguration":  "production"
