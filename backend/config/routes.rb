@@ -11,6 +11,9 @@ Rails.application.routes.draw do
       post "auth/logout",  to: "auth#logout"
       get  "auth/me",      to: "auth#me"
 
+      get "dashboard", to: "dashboard#show"
+      resources :users, only: %i[index]
+
       get   "permissions", to: "permissions#index"
       patch "permissions", to: "permissions#bulk_update"
 
@@ -34,6 +37,20 @@ Rails.application.routes.draw do
       end
 
       resources :subtasks, only: %i[update destroy]
+
+      resources :daily_updates, only: %i[index create update] do
+        collection do
+          get :pending
+        end
+      end
+
+      resources :timesheets, only: %i[index show create] do
+        member do
+          patch :submit
+          patch :approve
+          patch :reject
+        end
+      end
     end
   end
 end

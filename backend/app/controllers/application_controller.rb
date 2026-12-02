@@ -7,6 +7,7 @@ class ApplicationController < ActionController::API
   rescue_from ActiveRecord::RecordInvalid, with: :render_unprocessable_entity
   rescue_from Pundit::NotAuthorizedError, with: :render_forbidden
   rescue_from ActionController::ParameterMissing, with: :render_bad_request
+  rescue_from Date::Error, with: :render_invalid_date
 
   private
 
@@ -15,23 +16,22 @@ class ApplicationController < ActionController::API
   def authenticate_user!
     header = request.headers["Authorization"]
     token = header&.split(" ")&.last
-    return render_unauthorized("Missing authentication token.") if token.blank?
+    return render_error(code: "missing_token", message: "Missing authentication token.", status: :unauthorized) if token.blank?
 
     payload = Auth::JwtService.decode(token)
     @current_user = User.find_by(id: payload[:sub])
-    render_unauthorized("Invalid authentication token.") unless @current_user
+    render_error(code: "invalid_token", message: "Invalid authentication token.", status: :unauthorized) unless @current_user
   rescue JWT::ExpiredSignature
-    render_unauthorized("Token has expired.")
+    render_error(code: "token_expired", message: "Access token has expired.", status: :unauthorized)
   rescue JWT::DecodeError
-    render_unauthorized("Invalid authentication token.")
+    render_error(code: "invalid_token", message: "Invalid authentication token.", status: :unauthorized)
   end
 
-  def render_error(code:, message:, status:, details: [])
-    render json: { error: { code: code, message: message, details: details } }, status: status
-  end
-
-  def render_unauthorized(message = "Unauthorized")
-    render_error(code: "unauthorized", message: message, status: :unauthorized)
+ def render_error(code:, message:, status:, details: [])
+    render json: {
+      status: Rack::Utils.status_code(status),
+      error: { code: code, message: message, details: details }
+    }, status: status
   end
 
   def render_forbidden
@@ -53,5 +53,9 @@ class ApplicationController < ActionController::API
 
   def render_bad_request(exception)
     render_error(code: "bad_request", message: exception.message, status: :bad_request)
+  end
+
+  def render_invalid_date
+    render_error(code: "invalid_date", message: "Invalid date format. Expected YYYY-MM-DD.", status: :unprocessable_entity)
   end
 end
