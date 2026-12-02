@@ -32,13 +32,16 @@ module Api
 
       def update
         user = User.find(params[:id])
+        requested_role = update_user_params[:role].presence
 
-        if user.id == current_user.id && update_user_params[:role].present? && update_user_params[:role] != user.role
-          return render_error(
-            status: :unprocessable_entity,
-            code: "cannot_change_own_role",
-            message: "You cannot change your own role while signed in."
-          )
+        if user.manager? && requested_role.present? && requested_role != "manager"
+          unless User.where(role: "manager").where.not(id: user.id).exists?
+            return render_error(
+              status: :unprocessable_entity,
+              code: "last_manager_required",
+              message: "At least one Manager must remain in the workspace. Create or assign another Manager first."
+            )
+          end
         end
 
         attrs = update_user_params.to_h
@@ -68,6 +71,14 @@ module Api
             status: :unprocessable_entity,
             code: "cannot_delete_self",
             message: "You cannot delete your own account."
+          )
+        end
+
+        if user.manager? && !User.where(role: "manager").where.not(id: user.id).exists?
+          return render_error(
+            status: :unprocessable_entity,
+            code: "last_manager_required",
+            message: "At least one Manager must remain in the workspace."
           )
         end
 
@@ -120,4 +131,3 @@ module Api
     end
   end
 end
-

@@ -23,6 +23,9 @@ class User < ApplicationRecord
   validates :email, presence: true, uniqueness: { case_sensitive: false }, format: { with: URI::MailTo::EMAIL_REGEXP }
   validates :role, presence: true
   validate :role_must_exist
+  validate :must_retain_at_least_one_manager, on: :update
+
+  before_destroy :prevent_deleting_last_manager
 
   def role=(value)
     super(value.present? ? value.to_s : value)
@@ -77,5 +80,20 @@ class User < ApplicationRecord
     return if %w[employee manager].include?(role)
 
     errors.add(:role, "is not a valid role") unless Role.exists?(key: role)
+  end
+
+  def must_retain_at_least_one_manager
+    return unless will_save_change_to_role? && role_in_database == "manager" && role != "manager"
+    return if User.where(role: "manager").where.not(id: id).exists?
+
+    errors.add(:role, "cannot be changed because at least one Manager must remain in the workspace. Create or assign another Manager first.")
+  end
+
+  def prevent_deleting_last_manager
+    return unless role == "manager"
+    return if User.where(role: "manager").where.not(id: id).exists?
+
+    errors.add(:base, "At least one Manager must remain in the workspace.")
+    throw(:abort)
   end
 end
