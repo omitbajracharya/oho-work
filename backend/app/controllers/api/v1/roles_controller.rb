@@ -1,6 +1,6 @@
 module Api
   module V1
-    class RolesController < BaseController
+    class RolesController < ApplicationController
       before_action :authorize_admin!
 
       def index
@@ -97,3 +97,4 @@ module Api
     end
   end
 end
+

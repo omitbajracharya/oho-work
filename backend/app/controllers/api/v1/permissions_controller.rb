@@ -1,6 +1,6 @@
 module Api
   module V1
-    class PermissionsController < BaseController
+    class PermissionsController < ApplicationController
       before_action :authorize_permissions_manage!
 
       def index
@@ -80,3 +80,4 @@ module Api
     end
   end
 end
+

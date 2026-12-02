@@ -1,6 +1,6 @@
 module Api
   module V1
-    class UsersController < BaseController
+    class UsersController < ApplicationController
       before_action :authorize_user_admin!, only: %i[create update destroy]
 
       def index
@@ -120,3 +120,4 @@ module Api
     end
   end
 end
+

@@ -22,6 +22,7 @@ export class PermissionMatrixComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
 
   readonly loading = signal(true);
+  readonly loadError = signal(null as string | null);
   readonly saving = signal(false);
   readonly creatingRole = signal(false);
   readonly showNewRoleModal = signal(false);
@@ -54,9 +55,11 @@ export class PermissionMatrixComponent implements OnInit {
 
   loadMatrix(): void {
     this.loading.set(true);
+    this.loadError.set(null);
+
     this.permissionService.getMatrix().subscribe({
       next: (res) => {
-        const fallbackDetails: RoleDefinition[] = res.roles.map((key, idx) => ({
+        const fallbackDetails: RoleDefinition[] = (res.roles ?? []).map((key, idx) => ({
           id: idx + 1,
           key,
           name: key.replace(/_/g, ' '),
@@ -64,11 +67,17 @@ export class PermissionMatrixComponent implements OnInit {
           is_system: key === 'employee' || key === 'manager'
         }));
         this.roleDetails.set(res.role_details ?? fallbackDetails);
-        this.rows.set(res.permissions);
+        this.rows.set(res.permissions ?? []);
         this.dirtyMap.set({});
         this.loading.set(false);
       },
-      error: () => this.loading.set(false)
+      error: (err: HttpErrorResponse) => {
+        this.loading.set(false);
+        const body = err.error as ApiErrorBody | undefined;
+        this.loadError.set(
+          body?.error?.message || `Failed to load roles & permissions (HTTP ${err.status || 'Network Error'}).`
+        );
+      }
     });
   }
 
