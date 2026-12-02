@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_114953) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -78,13 +78,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_114953) do
   end
 
   create_table "role_permissions", force: :cascade do |t|
-    t.integer "role", null: false
     t.bigint "permission_id", null: false
     t.boolean "allowed", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "role", default: "employee", null: false
     t.index ["permission_id"], name: "index_role_permissions_on_permission_id"
     t.index ["role", "permission_id"], name: "index_role_permissions_on_role_and_permission_id", unique: true
+  end
+
+  create_table "roles", force: :cascade do |t|
+    t.string "key", null: false
+    t.string "name", null: false
+    t.string "description"
+    t.boolean "is_system", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["key"], name: "index_roles_on_key", unique: true
   end
 
   create_table "subtasks", force: :cascade do |t|
@@ -147,12 +157,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_114953) do
     t.string "name", null: false
     t.string "email", null: false
     t.string "password_digest", null: false
-    t.integer "role", default: 0, null: false
     t.integer "failed_attempts", default: 0, null: false
     t.datetime "locked_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "role", default: "employee", null: false
     t.index ["email"], name: "index_users_on_email", unique: true
+    t.index ["role"], name: "index_users_on_role"
   end
 
   create_table "workflow_columns", force: :cascade do |t|

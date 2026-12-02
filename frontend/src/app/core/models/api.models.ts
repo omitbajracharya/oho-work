@@ -1,12 +1,25 @@
-export type UserRole = 'employee' | 'manager';
+export type UserRole = string;
 export type TaskPriority = 'low' | 'medium' | 'high' | 'urgent';
 export type TimesheetStatus = 'draft' | 'submitted' | 'approved' | 'rejected';
+
+export interface RoleDefinition {
+  id: number;
+  key: string;
+  name: string;
+  description: string | null;
+  is_system: boolean;
+  users_count?: number;
+}
 
 export interface User {
   id: number;
   name: string;
   email: string;
   role: UserRole;
+  role_name?: string;
+  locked?: boolean;
+  failed_attempts?: number;
+  created_at?: string;
   permissions?: string[];
 }
 
@@ -30,7 +43,7 @@ export interface PermissionMatrixRow {
   key: string;
   name: string;
   module_name: string;
-  roles: Record<UserRole, boolean>;
+  roles: Record<string, boolean>;
 }
 
 export interface WorkflowColumn {

@@ -1,53 +1,81 @@
 class User < ApplicationRecord
+  MAX_FAILED_ATTEMPTS = 5
+  LOCK_DURATION = 15.minutes
+
   has_secure_password
 
-  enum :role, { employee: 0, manager: 1 }, default: :employee
-
+  belongs_to :role_record, class_name: "Role", foreign_key: :role, primary_key: :key, optional: true
   has_many :refresh_tokens, dependent: :destroy
   has_many :project_members, dependent: :destroy
   has_many :projects, through: :project_members
   has_many :assigned_tasks, class_name: "Task", foreign_key: :assignee_id, dependent: :nullify
-  has_many :created_tasks, class_name: "Task", foreign_key: :creator_id, dependent: :restrict_with_error
-  has_many :comments, dependent: :destroy
-  has_many :time_logs, dependent: :destroy
+  has_many :created_tasks, class_name: "Task", foreign_key: :creator_id, dependent: :restrict_with_exception
   has_many :daily_updates, dependent: :destroy
   has_many :timesheets, dependent: :destroy
+  has_many :time_logs, dependent: :destroy
 
-  normalizes :email, with: ->(e) { e.strip.downcase }
+  scope :managers, -> { where(role: "manager") }
+  scope :employees, -> { where(role: "employee") }
 
-  validates :name, presence: true
-  validates :email, presence: true, uniqueness: true, format: { with: URI::MailTo::EMAIL_REGEXP }
-  validates :password, length: { minimum: 8 }, if: -> { new_record? || !password.nil? }
+  before_validation :normalize_email
 
-  LOCK_DURATION = 15.minutes
-  MAX_FAILED_ATTEMPTS = 5
+  validates :name, presence: true, length: { minimum: 2, maximum: 100 }
+  validates :email, presence: true, uniqueness: { case_sensitive: false }, format: { with: URI::MailTo::EMAIL_REGEXP }
+  validates :role, presence: true
+  validate :role_must_exist
 
-  def locked?
-    locked_at.present? && locked_at > LOCK_DURATION.ago
+  def role=(value)
+    super(value.present? ? value.to_s : value)
   end
 
-  def record_failed_attempt!
-    attempts = failed_attempts + 1
-    if attempts >= MAX_FAILED_ATTEMPTS
-      update!(failed_attempts: attempts, locked_at: Time.current)
-    else
-      update!(failed_attempts: attempts)
-    end
+  def manager?
+    role == "manager"
   end
 
-  def reset_failed_attempts!
-    update!(failed_attempts: 0, locked_at: nil) if failed_attempts.positive? || locked_at.present?
+  def employee?
+    role == "employee"
   end
 
-  def permission_keys
-    @permission_keys ||= Permission
-      .joins(:role_permissions)
-      .where(role_permissions: { role: User.roles[role], allowed: true })
-      .pluck(:key)
-      .to_set
+  def role_display_name
+    role_record&.name || role.to_s.titleize
   end
 
   def can?(permission_key)
-    permission_keys.include?(permission_key.to_s)
+    RolePermission.joins(:permission)
+                  .exists?(role: role, permissions: { key: permission_key }, allowed: true)
+  end
+
+  def permission_keys
+    Permission.joins(:role_permissions)
+              .where(role_permissions: { role: role, allowed: true })
+              .pluck(:key)
+  end
+
+  def locked?
+    locked_until.present? && locked_until > Time.current
+  end
+
+  def record_failed_attempt!
+    new_count = failed_attempts.to_i + 1
+    attrs = { failed_attempts: new_count }
+    attrs[:locked_until] = LOCK_DURATION.from_now if new_count >= MAX_FAILED_ATTEMPTS
+    update_columns(attrs)
+  end
+
+  def reset_failed_attempts!
+    update_columns(failed_attempts: 0, locked_until: nil) if failed_attempts.to_i > 0 || locked_until.present?
+  end
+
+  private
+
+  def normalize_email
+    self.email = email.to_s.strip.downcase
+  end
+
+  def role_must_exist
+    return if role.blank?
+    return if %w[employee manager].include?(role)
+
+    errors.add(:role, "is not a valid role") unless Role.exists?(key: role)
   end
 end

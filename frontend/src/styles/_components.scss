@@ -84,3 +84,28 @@
 .cursor-pointer {
   cursor: pointer;
 }
+
+.oho-modal-backdrop {
+  .modal-content {
+    border: 1px solid $border-subtle;
+    border-radius: $radius-lg;
+    box-shadow: $shadow-lg;
+  }
+
+  .modal-header {
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid $border-subtle;
+    background-color: $surface-card;
+  }
+
+  .modal-body {
+    padding: 1.5rem;
+    @include custom-scrollbar();
+  }
+
+  .modal-footer {
+    padding: 0.85rem 1.5rem;
+    border-top: 1px solid $border-subtle;
+    background-color: $surface-subtle;
+  }
+}

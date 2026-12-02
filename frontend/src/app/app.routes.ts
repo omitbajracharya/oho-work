@@ -34,6 +34,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/timesheets/timesheets.component').then((m) => m.TimesheetsComponent)
       },
       {
+        path: 'users',
+        canActivate: [permissionGuard('permissions.manage')],
+        loadComponent: () =>
+          import('./features/users/user-management/user-management.component').then((m) => m.UserManagementComponent)
+      },
+      {
         path: 'permissions',
         canActivate: [permissionGuard('permissions.manage')],
         loadComponent: () =>

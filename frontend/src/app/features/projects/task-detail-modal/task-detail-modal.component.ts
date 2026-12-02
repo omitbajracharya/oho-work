@@ -1,16 +1,17 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { TaskService } from '../../../core/services/task.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { HasPermissionDirective } from '../../../shared/directives/has-permission.directive';
+import { InitialsPipe } from '../../../shared/pipes/initials.pipe';
 import { Subtask, Task, TaskPriority, User, WorkflowColumn } from '../../../core/models/api.models';
 
 @Component({
   selector: 'app-task-detail-modal',
   standalone: true,
-  imports: [ReactiveFormsModule, DatePipe, HasPermissionDirective],
+  imports: [ReactiveFormsModule, DatePipe, HasPermissionDirective, InitialsPipe],
   templateUrl: './task-detail-modal.component.html',
   styleUrl: './task-detail-modal.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -32,6 +33,11 @@ export class TaskDetailModalComponent implements OnInit {
   readonly loading = signal(true);
   readonly savingDetails = signal(false);
   readonly task = signal(null as Task | null);
+
+  readonly completedSubtaskCount = computed(() => {
+    const t = this.task();
+    return t ? t.subtasks.filter((s) => s.completed).length : 0;
+  });
 
   readonly editForm = this.fb.group({
     title: ['', [Validators.required]],

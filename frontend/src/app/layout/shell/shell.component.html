@@ -59,9 +59,21 @@
         <span>Timesheets</span>
       </a>
 
-      <ng-container *appHasPermission="'permissions.manage'">
+      <ng-container *appHasPermission="['users.manage', 'permissions.manage']">
         <div class="shell__section-label mt-3">Administration</div>
+
         <a
+          routerLink="/users"
+          routerLinkActive="shell__nav-link--active"
+          class="shell__nav-link"
+          (click)="closeMobileNav()"
+        >
+          <i class="bi bi-people"></i>
+          <span>Users & Onboarding</span>
+        </a>
+
+        <a
+          *appHasPermission="'permissions.manage'"
           routerLink="/permissions"
           routerLinkActive="shell__nav-link--active"
           class="shell__nav-link"
@@ -98,7 +110,7 @@
         </button>
 
         <span class="badge rounded-pill text-bg-primary px-3 py-1">
-          {{ authService.currentUser()?.role | titlecase }}
+          {{ (authService.currentUser()?.role_name || authService.currentUser()?.role) | titlecase }}
         </span>
         <span class="text-muted small d-none d-sm-inline">OHO Workspace</span>
       </div>

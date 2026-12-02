@@ -1,0 +1,241 @@
+<div class="oho-page-header">
+  <div>
+    <h1 class="oho-page-header__title">Team & User Onboarding</h1>
+    <p class="oho-page-header__subtitle">
+      Create accounts, assign built-in or custom roles, reset passwords, and manage team access.
+    </p>
+  </div>
+
+  <button type="button" class="btn btn-primary" (click)="openCreateUser()">
+    <i class="bi bi-person-plus-fill me-1"></i>New User
+  </button>
+</div>
+
+<!-- Onboarding Credentials Banner after creating a user -->
+@if (createdCredentials(); as creds) {
+  <div class="oho-card onboarding-banner mb-4">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+      <div>
+        <div class="fw-bold text-success mb-1">
+          <i class="bi bi-check-circle-fill me-1"></i>Account Ready for {{ creds.name }}
+        </div>
+        <div class="small">
+          Email: <code>{{ creds.email }}</code> · Temporary Password: <code>{{ creds.password }}</code>
+        </div>
+      </div>
+
+      <div class="d-flex gap-2">
+        <button type="button" class="btn btn-success btn-sm" (click)="copyOnboardingInvite(creds)">
+          <i class="bi bi-clipboard-check me-1"></i>Copy Invite & Credentials
+        </button>
+        <button type="button" class="btn-close" aria-label="Dismiss" (click)="createdCredentials.set(null)"></button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Filter Bar -->
+<div class="oho-card user-filter-bar mb-3">
+  <div class="input-group input-group-sm" style="max-width: 280px;">
+    <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+    <input
+      type="text"
+      class="form-control border-start-0"
+      placeholder="Search name or email..."
+      [value]="searchQuery()"
+      (input)="searchQuery.set($any($event.target).value)"
+    />
+  </div>
+
+  <select
+    class="form-select form-select-sm"
+    style="max-width: 200px;"
+    [value]="roleFilter()"
+    (change)="roleFilter.set($any($event.target).value)"
+  >
+    <option value="all">All Roles ({{ users().length }})</option>
+    @for (r of roles(); track r.key) {
+      <option [value]="r.key">{{ r.name }}</option>
+    }
+  </select>
+
+  @if (lockedCount() > 0) {
+    <span class="badge text-bg-danger ms-auto">{{ lockedCount() }} locked account(s)</span>
+  }
+</div>
+
+@if (loading()) {
+  <div class="text-center py-5">
+    <div class="spinner-border text-primary"></div>
+  </div>
+} @else {
+  <div class="oho-card overflow-hidden">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light small">
+          <tr>
+            <th>User</th>
+            <th>Assigned Role</th>
+            <th>Security Status</th>
+            <th>Joined</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (u of filteredUsers(); track u.id) {
+            <tr>
+              <td>
+                <div class="d-flex align-items-center gap-2">
+                  <span class="oho-avatar">{{ u.name | initials }}</span>
+                  <div>
+                    <div class="fw-semibold">
+                      {{ u.name }}
+                      @if (u.id === authService.currentUser()?.id) {
+                        <span class="badge text-bg-light border text-dark ms-1">You</span>
+                      }
+                    </div>
+                    <div class="small text-muted">{{ u.email }}</div>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <span
+                  class="badge rounded-pill px-3"
+                  [class.text-bg-primary]="u.role === 'manager'"
+                  [class.text-bg-secondary]="u.role === 'employee'"
+                  [class.text-bg-info]="u.role !== 'manager' && u.role !== 'employee'"
+                >
+                  {{ (u.role_name || u.role) | titlecase }}
+                </span>
+              </td>
+              <td>
+                @if (u.locked) {
+                  <span class="badge text-bg-danger">
+                    <i class="bi bi-lock-fill me-1"></i>Locked (5 failed logins)
+                  </span>
+                } @else {
+                  <span class="badge text-bg-success-subtle text-success-emphasis border border-success-subtle">
+                    Active
+                  </span>
+                }
+              </td>
+              <td class="small text-muted">
+                {{ u.created_at ? (u.created_at | date: 'mediumDate') : '—' }}
+              </td>
+              <td class="text-end">
+                <div class="d-inline-flex gap-1">
+                  <button type="button" class="btn btn-outline-primary btn-sm" (click)="openEditUser(u)">
+                    <i class="bi bi-pencil me-1"></i>Edit
+                  </button>
+                  @if (u.id !== authService.currentUser()?.id) {
+                    <button
+                      type="button"
+                      class="btn btn-outline-danger btn-sm"
+                      title="Delete User"
+                      (click)="deleteUser(u)"
+                    >
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  }
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="5" class="oho-empty-state">
+                <i class="bi bi-people"></i>
+                No users match your search filter.
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}
+
+<!-- Create / Edit User Modal -->
+@if (showModal()) {
+  <div class="modal d-block oho-modal-backdrop" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold">
+            {{ editingUser() ? 'Edit Team Member' : 'Create & Onboard New User' }}
+          </h5>
+          <button type="button" class="btn-close" (click)="showModal.set(false)"></button>
+        </div>
+
+        <form [formGroup]="form" (ngSubmit)="saveUser()">
+          <div class="modal-body">
+            @if (modalError()) {
+              <div class="alert alert-danger py-2 small">{{ modalError() }}</div>
+            }
+
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Full Name *</label>
+              <input type="text" class="form-control" formControlName="name" placeholder="e.g. Ramesh Gurung" />
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Work Email *</label>
+              <input type="email" class="form-control" formControlName="email" placeholder="ramesh@oho.com.np" />
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Workspace Role *</label>
+              <select class="form-select" formControlName="role">
+                @for (r of roles(); track r.key) {
+                  <option [value]="r.key">{{ r.name }} ({{ r.key }})</option>
+                }
+              </select>
+              <div class="form-text">Need another role? Create one in Administration ? Role Permissions.</div>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">
+                {{ editingUser() ? 'New Password (leave blank to keep current)' : 'Initial Password *' }}
+              </label>
+              <div class="input-group">
+                <input
+                  type="text"
+                  class="form-control font-monospace"
+                  formControlName="password"
+                  placeholder="Min 6 characters"
+                />
+                <button
+                  type="button"
+                  class="btn btn-outline-secondary"
+                  title="Generate Strong Password"
+                  (click)="regeneratePassword()"
+                >
+                  <i class="bi bi-shuffle me-1"></i>Generate
+                </button>
+              </div>
+            </div>
+
+            @if (editingUser()?.locked) {
+              <div class="form-check">
+                <input id="unlockAccountCheck" type="checkbox" class="form-check-input" formControlName="unlock" />
+                <label class="form-check-label small fw-semibold text-danger" for="unlockAccountCheck">
+                  Unlock account immediately (reset failed login attempts)
+                </label>
+              </div>
+            }
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn btn-light" (click)="showModal.set(false)">Cancel</button>
+            <button type="submit" class="btn btn-primary" [disabled]="saving()">
+              @if (saving()) {
+                <span class="spinner-border spinner-border-sm me-1"></span>Saving...
+              } @else {
+                {{ editingUser() ? 'Save Changes' : 'Create User' }}
+              }
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+}

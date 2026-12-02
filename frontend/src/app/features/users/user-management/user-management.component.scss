@@ -1,0 +1,15 @@
+@use 'variables' as *;
+
+.onboarding-banner {
+  padding: 1rem 1.25rem;
+  border-color: #a3cfbb;
+  background-color: #f0fdf4;
+}
+
+.user-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.7rem 0.95rem;
+}
