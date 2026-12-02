@@ -2,13 +2,24 @@
   <div>
     <h1 class="oho-page-header__title">Role-Permission Matrix</h1>
     <p class="oho-page-header__subtitle">
-      Create custom roles and toggle feature permissions per role. New roles appear automatically in the matrix.
+      Manage workspace roles and granular feature access. New roles appear automatically as columns.
     </p>
   </div>
 
   <div class="d-flex flex-wrap align-items-center gap-2">
     @if (dirtyCount() > 0) {
-      <span class="badge text-bg-warning">{{ dirtyCount() }} unsaved change(s)</span>
+      <span class="badge text-bg-warning-subtle text-warning-emphasis border border-warning-subtle py-2 px-3">
+        <i class="bi bi-dot"></i>{{ dirtyCount() }} unsaved change(s)
+      </span>
+
+      <button
+        type="button"
+        class="btn btn-outline-secondary"
+        [disabled]="saving()"
+        (click)="discardChanges()"
+      >
+        Discard
+      </button>
     }
 
     <button type="button" class="btn btn-outline-primary" (click)="openNewRoleModal()">
@@ -42,56 +53,84 @@
     <div class="spinner-border text-primary"></div>
   </div>
 } @else if (roleDetails().length > 0) {
-  <!-- Active Roles Overview Strip -->
-  <div class="oho-card p-3 mb-3">
-    <div class="small fw-bold text-uppercase text-muted mb-2">
-      Workspace Roles ({{ roleDetails().length }})
-    </div>
-    <div class="d-flex flex-wrap gap-2">
-      @for (role of roleDetails(); track role.key) {
-        <div class="border rounded-pill px-3 py-1 bg-light d-inline-flex align-items-center gap-2 small">
-          <span class="fw-semibold">{{ role.name | titlecase }}</span>
-          <code class="text-muted">{{ role.key }}</code>
-          @if (role.is_system) {
-            <span class="badge text-bg-secondary" style="font-size: 0.65rem;">Default</span>
-          } @else {
-            <button
-              type="button"
-              class="btn btn-link text-danger p-0 lh-1"
-              title="Delete custom role"
-              (click)="deleteCustomRole(role)"
-            >
-              <i class="bi bi-x-circle-fill"></i>
-            </button>
-          }
-        </div>
-      }
-    </div>
-  </div>
+  <div class="oho-card matrix-shell">
+    <!-- Toolbar: Search & Module Filter Pills -->
+    <div class="matrix-toolbar">
+      <div class="input-group input-group-sm matrix-toolbar__search">
+        <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+        <input
+          type="text"
+          class="form-control border-start-0"
+          placeholder="Filter permissions..."
+          [value]="searchQuery()"
+          (input)="searchQuery.set($any($event.target).value)"
+        />
+        @if (searchQuery()) {
+          <button
+            type="button"
+            class="btn btn-outline-secondary"
+            aria-label="Clear search"
+            (click)="searchQuery.set('')"
+          >
+            <i class="bi bi-x"></i>
+          </button>
+        }
+      </div>
 
-  <div class="oho-card overflow-hidden">
-    <div class="table-responsive">
-      <table class="table table-hover align-middle mb-0">
-        <thead class="table-light">
+      <div class="matrix-pills">
+        <button
+          type="button"
+          class="matrix-pill"
+          [class.matrix-pill--active]="selectedModule() === 'all'"
+          (click)="selectedModule.set('all')"
+        >
+          All ({{ rows().length }})
+        </button>
+        @for (mod of availableModules(); track mod) {
+          <button
+            type="button"
+            class="matrix-pill"
+            [class.matrix-pill--active]="selectedModule() === mod"
+            (click)="selectedModule.set(mod)"
+          >
+            {{ mod }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <!-- Sticky Header + Sticky Left Column Table -->
+    <div class="matrix-scroll">
+      <table class="table align-middle mb-0 matrix-table">
+        <thead>
           <tr>
-            <th style="min-width: 240px;">Permission</th>
-            <th style="min-width: 170px;">Key</th>
+            <th class="matrix-col-perm">Permission</th>
+            <th class="matrix-col-key d-none d-md-table-cell">Key</th>
             @for (role of roleDetails(); track role.key) {
-              <th class="text-center" style="min-width: 135px;">
-                <div class="d-inline-flex align-items-center gap-1">
-                  <span>{{ role.name | titlecase }}</span>
-                  @if (!role.is_system) {
-                    <button
-                      type="button"
-                      class="btn btn-link text-danger p-0 ms-1"
-                      title="Delete custom role"
-                      (click)="deleteCustomRole(role)"
-                    >
-                      <i class="bi bi-trash small"></i>
-                    </button>
-                  }
+              <th class="matrix-col-role text-center">
+                <div class="role-header">
+                  <div class="role-header__top">
+                    <span class="role-header__name">{{ role.name | titlecase }}</span>
+                    @if (role.is_system) {
+                      <span class="role-header__tag">Default</span>
+                    } @else {
+                      <button
+                        type="button"
+                        class="role-header__delete"
+                        title="Delete custom role"
+                        (click)="deleteCustomRole(role)"
+                      >
+                        <i class="bi bi-trash3"></i>
+                      </button>
+                    }
+                  </div>
+                  <div class="role-header__meta">
+                    <code>{{ role.key }}</code>
+                    <span class="role-header__count">
+                      {{ roleEnabledCounts()[role.key] ?? 0 }}/{{ rows().length }}
+                    </span>
+                  </div>
                 </div>
-                <div class="text-muted fw-normal" style="font-size: 0.68rem;">{{ role.key }}</div>
               </th>
             }
           </tr>
@@ -100,26 +139,43 @@
           @for (group of groupedModules(); track group.moduleName) {
             <tr class="matrix-module-row">
               <td [attr.colspan]="2 + roleDetails().length">
-                {{ group.moduleName }}
+                <span class="matrix-module-row__label">{{ group.moduleName }}</span>
+                <span class="matrix-module-row__badge">{{ group.items.length }}</span>
               </td>
             </tr>
             @for (perm of group.items; track perm.id) {
-              <tr>
-                <td class="fw-medium">{{ perm.name }}</td>
-                <td><code class="matrix-key">{{ perm.key }}</code></td>
+              <tr class="matrix-perm-row">
+                <td class="matrix-col-perm">
+                  <div class="fw-medium text-dark">{{ perm.name }}</div>
+                  <code class="matrix-key d-md-none mt-1 d-inline-block">{{ perm.key }}</code>
+                </td>
+                <td class="matrix-col-key d-none d-md-table-cell">
+                  <code class="matrix-key">{{ perm.key }}</code>
+                </td>
                 @for (role of roleDetails(); track role.key) {
-                  <td class="text-center">
+                  <td
+                    class="matrix-col-role text-center"
+                    [class.matrix-cell--dirty]="isCellDirty(perm.id, role.key)"
+                  >
                     <input
                       type="checkbox"
                       class="form-check-input matrix-checkbox cursor-pointer"
                       [checked]="perm.roles[role.key]"
                       [disabled]="perm.key === 'permissions.manage' && role.key === 'manager'"
+                      [title]="perm.key === 'permissions.manage' && role.key === 'manager' ? 'Manager must retain Role Permissions access' : perm.name + ' (' + role.name + ')'"
                       (change)="toggleCell(perm.id, role.key, $any($event.target).checked)"
                     />
                   </td>
                 }
               </tr>
             }
+          } @empty {
+            <tr>
+              <td [attr.colspan]="2 + roleDetails().length" class="oho-empty-state">
+                <i class="bi bi-funnel"></i>
+                No permissions match your current filter.
+              </td>
+            </tr>
           }
         </tbody>
       </table>

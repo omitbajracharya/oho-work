@@ -28,17 +28,59 @@ export class PermissionMatrixComponent implements OnInit {
   readonly showNewRoleModal = signal(false);
   readonly roleModalError = signal(null as string | null);
 
+  readonly searchQuery = signal('');
+  readonly selectedModule = signal('all');
+
   readonly roleDetails = signal([] as RoleDefinition[]);
   readonly rows = signal([] as PermissionMatrixRow[]);
+  private readonly initialSnapshot = signal({} as Record<string, boolean>);
   readonly dirtyMap = signal({} as Record<string, PermissionUpdateItem>);
 
   readonly dirtyCount = computed(() => Object.keys(this.dirtyMap()).length);
 
-  readonly groupedModules = computed(() => {
-    const groups: Record<string, PermissionMatrixRow[]> = {};
+  readonly availableModules = computed(() => {
+    const unique = new Set<string>();
     for (const row of this.rows()) {
+      unique.add(row.module_name);
+    }
+    return Array.from(unique);
+  });
+
+  readonly roleEnabledCounts = computed(() => {
+    const counts: Record<string, number> = {};
+    for (const role of this.roleDetails()) {
+      counts[role.key] = 0;
+    }
+    for (const row of this.rows()) {
+      for (const role of this.roleDetails()) {
+        if (row.roles[role.key]) {
+          counts[role.key] = (counts[role.key] ?? 0) + 1;
+        }
+      }
+    }
+    return counts;
+  });
+
+  readonly groupedModules = computed(() => {
+    const query = this.searchQuery().trim().toLowerCase();
+    const moduleFilter = this.selectedModule();
+    const groups: Record<string, PermissionMatrixRow[]> = {};
+
+    for (const row of this.rows()) {
+      if (moduleFilter !== 'all' && row.module_name !== moduleFilter) {
+        continue;
+      }
+      if (
+        query &&
+        !row.name.toLowerCase().includes(query) &&
+        !row.key.toLowerCase().includes(query) &&
+        !row.module_name.toLowerCase().includes(query)
+      ) {
+        continue;
+      }
       (groups[row.module_name] ??= []).push(row);
     }
+
     return Object.entries(groups).map(([moduleName, items]) => ({ moduleName, items }));
   });
 
@@ -66,8 +108,20 @@ export class PermissionMatrixComponent implements OnInit {
           description: null,
           is_system: key === 'employee' || key === 'manager'
         }));
-        this.roleDetails.set(res.role_details ?? fallbackDetails);
-        this.rows.set(res.permissions ?? []);
+
+        const details = res.role_details ?? fallbackDetails;
+        const permissions = res.permissions ?? [];
+        const snapshot: Record<string, boolean> = {};
+
+        for (const perm of permissions) {
+          for (const role of details) {
+            snapshot[`${perm.id}:${role.key}`] = !!perm.roles[role.key];
+          }
+        }
+
+        this.roleDetails.set(details);
+        this.rows.set(permissions);
+        this.initialSnapshot.set(snapshot);
         this.dirtyMap.set({});
         this.loading.set(false);
       },
@@ -77,6 +131,76 @@ export class PermissionMatrixComponent implements OnInit {
         this.loadError.set(
           body?.error?.message || `Failed to load roles & permissions (HTTP ${err.status || 'Network Error'}).`
         );
+      }
+    });
+  }
+
+  isCellDirty(permissionId: number, roleKey: string): boolean {
+    return `${permissionId}:${roleKey}` in this.dirtyMap();
+  }
+
+  toggleCell(permissionId: number, role: UserRole, allowed: boolean): void {
+    this.rows.update((list) =>
+      list.map((row) =>
+        row.id === permissionId
+          ? { ...row, roles: { ...row.roles, [role]: allowed } }
+          : row
+      )
+    );
+
+    const cellKey = `${permissionId}:${role}`;
+    const original = this.initialSnapshot()[cellKey] ?? false;
+
+    this.dirtyMap.update((current) => {
+      const next = { ...current };
+      if (allowed === original) {
+        delete next[cellKey];
+      } else {
+        next[cellKey] = { permission_id: permissionId, role, allowed };
+      }
+      return next;
+    });
+  }
+
+  discardChanges(): void {
+    const snapshot = this.initialSnapshot();
+    const details = this.roleDetails();
+
+    this.rows.update((list) =>
+      list.map((row) => {
+        const restoredRoles: Record<string, boolean> = {};
+        for (const r of details) {
+          restoredRoles[r.key] = snapshot[`${row.id}:${r.key}`] ?? false;
+        }
+        return { ...row, roles: restoredRoles };
+      })
+    );
+    this.dirtyMap.set({});
+    this.toast.info('Unsaved permission changes reverted.');
+  }
+
+  saveChanges(): void {
+    const updates = Object.values(this.dirtyMap());
+    if (updates.length === 0) return;
+
+    this.saving.set(true);
+    this.permissionService.bulkUpdate(updates).subscribe({
+      next: (res) => {
+        this.saving.set(false);
+
+        const nextSnapshot = { ...this.initialSnapshot() };
+        for (const item of updates) {
+          nextSnapshot[`${item.permission_id}:${item.role}`] = item.allowed;
+        }
+        this.initialSnapshot.set(nextSnapshot);
+        this.dirtyMap.set({});
+
+        this.toast.success(res.message);
+        this.authService.fetchMe().subscribe({ error: () => {} });
+      },
+      error: () => {
+        this.saving.set(false);
+        this.toast.error('Failed to save permissions.');
       }
     });
   }
@@ -144,40 +268,6 @@ export class PermissionMatrixComponent implements OnInit {
       error: (err: HttpErrorResponse) => {
         const body = err.error as ApiErrorBody | undefined;
         this.toast.error(body?.error?.message || 'Could not delete role.');
-      }
-    });
-  }
-
-  toggleCell(permissionId: number, role: UserRole, allowed: boolean): void {
-    this.rows.update((list) =>
-      list.map((row) =>
-        row.id === permissionId
-          ? { ...row, roles: { ...row.roles, [role]: allowed } }
-          : row
-      )
-    );
-
-    this.dirtyMap.update((current) => ({
-      ...current,
-      [`${permissionId}:${role}`]: { permission_id: permissionId, role, allowed }
-    }));
-  }
-
-  saveChanges(): void {
-    const updates = Object.values(this.dirtyMap());
-    if (updates.length === 0) return;
-
-    this.saving.set(true);
-    this.permissionService.bulkUpdate(updates).subscribe({
-      next: (res) => {
-        this.saving.set(false);
-        this.dirtyMap.set({});
-        this.toast.success(res.message);
-        this.authService.fetchMe().subscribe({ error: () => {} });
-      },
-      error: () => {
-        this.saving.set(false);
-        this.toast.error('Failed to save permissions.');
       }
     });
   }

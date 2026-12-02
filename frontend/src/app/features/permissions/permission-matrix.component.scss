@@ -1,18 +1,212 @@
 @use 'variables' as *;
+@use 'mixins' as *;
+
+.matrix-shell {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.matrix-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.8rem 1rem;
+  background-color: $surface-card;
+  border-bottom: 1px solid $border-subtle;
+
+  &__search {
+    max-width: 260px;
+  }
+}
+
+.matrix-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.matrix-pill {
+  border: 1px solid $border-subtle;
+  background-color: $surface-subtle;
+  color: $text-secondary;
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 0.26rem 0.68rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.14s ease;
+
+  &:hover:not(&--active) {
+    border-color: $border-strong;
+    color: $text-primary;
+  }
+
+  &--active {
+    background-color: $brand-primary;
+    border-color: $brand-primary;
+    color: #ffffff;
+  }
+}
+
+.matrix-scroll {
+  max-height: calc(100vh - 250px);
+  min-height: 360px;
+  overflow: auto;
+  @include custom-scrollbar(7px);
+}
+
+.matrix-table {
+  border-collapse: separate;
+  border-spacing: 0;
+
+  thead th {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background-color: #f8fafc;
+    border-bottom: 2px solid $border-subtle;
+    vertical-align: middle;
+    padding-top: 0.7rem;
+    padding-bottom: 0.7rem;
+  }
+
+  thead th.matrix-col-perm {
+    z-index: 4;
+  }
+}
+
+.matrix-col-perm {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background-color: $surface-card;
+  min-width: 230px;
+  border-right: 1px solid $border-subtle;
+}
+
+.matrix-col-key {
+  min-width: 185px;
+  width: 210px;
+}
+
+.matrix-col-role {
+  min-width: 150px;
+  border-left: 1px solid #f1f5f9;
+  transition: background-color 0.15s ease;
+}
+
+.matrix-perm-row:hover {
+  td,
+  td.matrix-col-perm {
+    background-color: #f8fafc;
+  }
+}
+
+.matrix-cell--dirty {
+  background-color: #fffbeb !important;
+}
+
+.role-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+
+  &__top {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  &__name {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: $text-primary;
+  }
+
+  &__tag {
+    font-size: 0.64rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    padding: 0.1rem 0.42rem;
+    border-radius: 999px;
+    background-color: #e2e8f0;
+    color: $text-secondary;
+  }
+
+  &__delete {
+    border: none;
+    background: transparent;
+    color: $text-muted;
+    padding: 0.1rem 0.25rem;
+    border-radius: 4px;
+    line-height: 1;
+    cursor: pointer;
+    transition: color 0.14s ease, background-color 0.14s ease;
+
+    &:hover {
+      color: #dc3545;
+      background-color: #fff1f2;
+    }
+  }
+
+  &__meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-weight: 400;
+
+    code {
+      font-size: 0.7rem;
+      color: $text-muted;
+    }
+  }
+
+  &__count {
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: $brand-primary;
+    background-color: $brand-primary-soft;
+    padding: 0.05rem 0.42rem;
+    border-radius: 999px;
+  }
+}
 
 .matrix-module-row td {
   background-color: $surface-subtle;
-  font-size: 0.74rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: $text-secondary;
-  padding-top: 0.55rem;
-  padding-bottom: 0.55rem;
+  border-top: 1px solid $border-subtle;
+  border-bottom: 1px solid $border-subtle;
+  padding-top: 0.48rem;
+  padding-bottom: 0.48rem;
+  position: sticky;
+  left: 0;
+
+  &__label {
+    font-size: 0.73rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: $text-secondary;
+  }
+
+  &__badge {
+    display: inline-block;
+    margin-left: 0.45rem;
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: $text-muted;
+    background-color: #e2e8f0;
+    padding: 0.04rem 0.42rem;
+    border-radius: 999px;
+  }
 }
 
 .matrix-key {
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   background: $surface-subtle;
   color: $text-secondary;
   padding: 0.15rem 0.45rem;
@@ -21,6 +215,12 @@
 }
 
 .matrix-checkbox {
-  width: 1.2rem;
-  height: 1.2rem;
+  width: 1.18rem;
+  height: 1.18rem;
+  border-color: $border-strong;
+
+  &:checked {
+    background-color: $brand-primary;
+    border-color: $brand-primary;
+  }
 }
