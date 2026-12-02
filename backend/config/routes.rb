@@ -1,4 +1,7 @@
 Rails.application.routes.draw do
+  get "up" => "rails/health#show", as: :rails_health_check
+  root to: proc { [200, { "Content-Type" => "application/json" }, ['{"status":"ok","service":"oho-work-api"}']] }
+
   mount Rswag::Ui::Engine => "/api-docs"
   mount Rswag::Api::Engine => "/api-docs"
 
