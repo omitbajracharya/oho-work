@@ -7,15 +7,26 @@
 
   <!-- Sidebar -->
   <aside class="shell__sidebar" [class.shell__sidebar--open]="mobileNavOpen()">
-    <a routerLink="/dashboard" class="shell__brand" (click)="closeAllMenus()">
-      <span class="shell__brand-icon">
-        <i class="bi bi-kanban"></i>
-      </span>
-      <div>
-        <div class="shell__brand-title">OHO Work</div>
-        <div class="shell__brand-sub">Project Suite</div>
-      </div>
-    </a>
+    <div class="shell__brand-row">
+      <a routerLink="/dashboard" class="shell__brand" (click)="closeAllMenus()">
+        <span class="shell__brand-icon">
+          <i class="bi bi-kanban"></i>
+        </span>
+        <div>
+          <div class="shell__brand-title">OHO Work</div>
+          <div class="shell__brand-sub">Project Suite</div>
+        </div>
+      </a>
+
+      <button
+        type="button"
+        class="btn btn-sm text-white-50 d-lg-none p-1"
+        aria-label="Close Menu"
+        (click)="closeAllMenus()"
+      >
+        <i class="bi bi-x-lg fs-5"></i>
+      </button>
+    </div>
 
     <div class="shell__section-label">Workspace</div>
     <nav class="shell__nav">
@@ -103,7 +114,7 @@
       <div class="topbar-left">
         <button
           type="button"
-          class="btn btn-outline-secondary btn-sm d-lg-none"
+          class="btn btn-outline-secondary btn-sm d-lg-none topbar-menu-btn"
           aria-label="Toggle Menu"
           (click)="mobileNavOpen.set(!mobileNavOpen())"
         >
@@ -131,11 +142,12 @@
           <button
             type="button"
             class="btn btn-primary btn-sm topbar-quick-btn"
+            aria-label="Quick Actions"
             (click)="toggleQuickMenu($event)"
           >
             <i class="bi bi-plus-lg"></i>
             <span class="d-none d-sm-inline">Quick</span>
-            <i class="bi bi-chevron-down small"></i>
+            <i class="bi bi-chevron-down small d-none d-sm-inline"></i>
           </button>
 
           @if (quickMenuOpen()) {
@@ -179,7 +191,7 @@
                   {{ (user.role_name || user.role) | titlecase }}
                 </span>
               </div>
-              <i class="bi bi-chevron-down text-muted small"></i>
+              <i class="bi bi-chevron-down text-muted small d-none d-sm-inline"></i>
             </button>
 
             @if (userMenuOpen()) {

@@ -3,13 +3,13 @@
 
 .shell {
   display: flex;
-  min-height: 100vh;
+  min-height: 100dvh;
 
   &__backdrop {
     position: fixed;
     inset: 0;
     z-index: 1035;
-    background: rgba(9, 30, 66, 0.5);
+    background: rgba(9, 30, 66, 0.55);
   }
 
   &__sidebar {
@@ -17,7 +17,7 @@
     flex-shrink: 0;
     position: sticky;
     top: 0;
-    height: 100vh;
+    height: 100dvh;
     overflow-y: auto;
     background-color: $sidebar-bg;
     color: #ffffff;
@@ -32,12 +32,24 @@
       position: fixed;
       bottom: 0;
       left: 0;
+      width: 272px;
+      max-width: 82vw;
       transform: translateX(-100%);
+      box-shadow: $shadow-lg;
 
       &--open {
         transform: translateX(0);
       }
     }
+  }
+
+  &__brand-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.2rem 0.5rem 1rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    margin-bottom: 0.9rem;
   }
 
   &__brand {
@@ -46,9 +58,6 @@
     gap: 0.7rem;
     text-decoration: none;
     color: #ffffff;
-    padding: 0.2rem 0.5rem 1rem;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    margin-bottom: 0.9rem;
   }
 
   &__brand-icon {
@@ -86,7 +95,7 @@
   &__nav {
     display: flex;
     flex-direction: column;
-    gap: 0.2rem;
+    gap: 0.22rem;
     margin-bottom: auto;
   }
 
@@ -94,16 +103,16 @@
     display: flex;
     align-items: center;
     gap: 0.65rem;
-    padding: 0.54rem 0.8rem;
+    padding: 0.6rem 0.8rem;
     border-radius: $radius-sm;
     color: $sidebar-text;
     text-decoration: none;
-    font-size: 0.86rem;
+    font-size: 0.88rem;
     font-weight: 500;
     transition: background-color 0.15s ease, color 0.15s ease;
 
     i {
-      font-size: 0.98rem;
+      font-size: 1rem;
     }
 
     &:hover:not(&--active) {
@@ -159,18 +168,19 @@
     position: sticky;
     top: 0;
     z-index: $z-header;
-    height: 60px;
-    background-color: rgba(255, 255, 255, 0.95);
+    height: 58px;
+    background-color: rgba(255, 255, 255, 0.96);
     backdrop-filter: blur(8px);
     border-bottom: 1px solid $border-subtle;
     padding: 0 1.5rem;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem;
+    gap: 0.65rem;
 
     @media (max-width: 575.98px) {
-      padding: 0 1rem;
+      padding: 0 0.85rem;
+      height: 54px;
     }
   }
 
@@ -180,7 +190,7 @@
     @include custom-scrollbar();
 
     @media (max-width: 575.98px) {
-      padding: 1rem;
+      padding: 0.9rem 0.85rem 1.5rem;
     }
   }
 }
@@ -188,8 +198,13 @@
 .topbar-left {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.55rem;
   min-width: 0;
+}
+
+.topbar-menu-btn {
+  padding: 0.25rem 0.5rem;
+  line-height: 1;
 }
 
 .topbar-breadcrumb {
@@ -229,7 +244,7 @@
 .topbar-right {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.55rem;
   flex-shrink: 0;
 }
 
@@ -250,7 +265,7 @@
   align-items: center;
   gap: 0.35rem;
   font-weight: 600;
-  padding: 0.32rem 0.7rem;
+  padding: 0.32rem 0.65rem;
 }
 
 .topbar-divider {
@@ -262,13 +277,12 @@
 .topbar-user-btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.55rem;
+  gap: 0.5rem;
   background: transparent;
   border: 1px solid transparent;
   border-radius: $radius-md;
-  padding: 0.28rem 0.5rem;
+  padding: 0.25rem 0.4rem;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
 
   &:hover {
     background-color: $surface-subtle;
@@ -299,13 +313,13 @@
   right: 0;
   top: calc(100% + 0.45rem);
   width: 235px;
+  max-width: calc(100vw - 1.5rem);
   background-color: $surface-card;
   border: 1px solid $border-subtle;
   border-radius: $radius-md;
   box-shadow: $shadow-md;
   padding: 0.4rem;
   z-index: 1060;
-  animation: dropdownFade 0.14s ease-out;
 
   &--sm {
     width: 215px;
@@ -331,17 +345,16 @@
     display: flex;
     align-items: center;
     gap: 0.6rem;
-    padding: 0.48rem 0.65rem;
+    padding: 0.52rem 0.65rem;
     border: none;
     background: transparent;
     border-radius: $radius-sm;
     color: $text-primary;
     text-decoration: none;
-    font-size: 0.83rem;
+    font-size: 0.84rem;
     font-weight: 500;
     text-align: left;
     cursor: pointer;
-    transition: background-color 0.12s ease;
 
     &:hover {
       background-color: $surface-subtle;
@@ -360,16 +373,5 @@
     height: 1px;
     background-color: $border-subtle;
     margin: 0.35rem 0;
-  }
-}
-
-@keyframes dropdownFade {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
   }
 }

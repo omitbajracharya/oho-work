@@ -3,11 +3,11 @@
     <h1 class="oho-page-header__title">Welcome back, {{ authService.currentUser()?.name }}</h1>
     <p class="oho-page-header__subtitle">Here is your current project and workload overview.</p>
   </div>
-  <div class="d-flex gap-2">
-    <a routerLink="/daily-updates" class="btn btn-outline-primary btn-sm">
+  <div class="d-flex flex-wrap gap-2 w-100 w-sm-auto">
+    <a routerLink="/daily-updates" class="btn btn-outline-primary btn-sm flex-fill flex-sm-grow-0">
       <i class="bi bi-journal-plus me-1"></i>Daily Standup
     </a>
-    <a routerLink="/projects" class="btn btn-primary btn-sm">
+    <a routerLink="/projects" class="btn btn-primary btn-sm flex-fill flex-sm-grow-0">
       <i class="bi bi-kanban me-1"></i>Open Projects
     </a>
   </div>
@@ -19,8 +19,8 @@
   </div>
 } @else if (data(); as summary) {
   <!-- Personal KPI Cards -->
-  <div class="row g-3 mb-4">
-    <div class="col-sm-6 col-xl-3">
+  <div class="row g-2 g-sm-3 mb-4">
+    <div class="col-6 col-xl-3">
       <div class="oho-card kpi-card h-100">
         <div class="kpi-card__icon kpi-card__icon--blue"><i class="bi bi-folder2-open"></i></div>
         <div>
@@ -30,7 +30,7 @@
       </div>
     </div>
 
-    <div class="col-sm-6 col-xl-3">
+    <div class="col-6 col-xl-3">
       <div class="oho-card kpi-card h-100">
         <div class="kpi-card__icon kpi-card__icon--slate"><i class="bi bi-list-task"></i></div>
         <div>
@@ -45,7 +45,7 @@
       </div>
     </div>
 
-    <div class="col-sm-6 col-xl-3">
+    <div class="col-6 col-xl-3">
       <div class="oho-card kpi-card h-100">
         <div class="kpi-card__icon kpi-card__icon--green"><i class="bi bi-stopwatch"></i></div>
         <div>
@@ -55,7 +55,7 @@
       </div>
     </div>
 
-    <div class="col-sm-6 col-xl-3">
+    <div class="col-6 col-xl-3">
       <div class="oho-card kpi-card h-100">
         <div class="kpi-card__icon kpi-card__icon--amber"><i class="bi bi-journal-check"></i></div>
         <div>
@@ -83,26 +83,26 @@
       <div class="row g-3 text-center p-3">
         <div class="col-6 col-md-3">
           <div class="team-pulse__stat text-success">{{ team.standups_submitted_today }}</div>
-          <div class="small text-muted">Standups Submitted Today</div>
+          <div class="small text-muted">Standups Submitted</div>
         </div>
         <div class="col-6 col-md-3">
           <div class="team-pulse__stat text-warning">{{ team.standups_pending_today }}</div>
-          <div class="small text-muted">Standups Pending Today</div>
+          <div class="small text-muted">Standups Pending</div>
         </div>
         <div class="col-6 col-md-3">
           <div class="team-pulse__stat text-info">{{ team.pending_timesheets_count }}</div>
-          <div class="small text-muted">Timesheets Awaiting Review</div>
+          <div class="small text-muted">Timesheets to Review</div>
         </div>
         <div class="col-6 col-md-3">
           <div class="team-pulse__stat">{{ team.total_open_tasks_count }}</div>
-          <div class="small text-muted">Total Open Project Tasks</div>
+          <div class="small text-muted">Total Open Tasks</div>
         </div>
       </div>
     </div>
   }
 
-  <!-- My Assigned Tasks -->
-  <div class="oho-card overflow-hidden">
+  <!-- My Assigned Tasks: Desktop Table -->
+  <div class="oho-card overflow-hidden d-none d-md-block">
     <div class="px-3 py-3 bg-white border-bottom fw-semibold d-flex justify-content-between align-items-center">
       <span>My Assigned Tasks</span>
       <a routerLink="/projects" class="small text-decoration-none">View All Boards &rarr;</a>
@@ -147,6 +147,42 @@
           }
         </tbody>
       </table>
+    </div>
+  </div>
+
+  <!-- My Assigned Tasks: Mobile Card List -->
+  <div class="d-md-none">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <h6 class="fw-bold mb-0">My Assigned Tasks</h6>
+      <a routerLink="/projects" class="small text-decoration-none">All Boards &rarr;</a>
+    </div>
+
+    <div class="oho-mobile-list">
+      @for (task of summary.my_tasks; track task.id) {
+        <div class="oho-mobile-item">
+          <div class="d-flex align-items-center justify-content-between mb-1">
+            <span class="badge text-bg-light border text-dark">{{ task.key }}</span>
+            <span class="badge" [class]="task.priority | priorityBadge">
+              {{ task.priority | uppercase }}
+            </span>
+          </div>
+          <div class="fw-semibold small mb-2">{{ task.title }}</div>
+          <div class="d-flex align-items-center justify-content-between">
+            <span class="small text-muted">
+              <i class="bi bi-calendar-event me-1"></i>
+              {{ task.due_date ? (task.due_date | date: 'mediumDate') : 'No due date' }}
+            </span>
+            <a [routerLink]="['/projects', task.project_id]" class="btn btn-outline-primary btn-sm">
+              Open Board
+            </a>
+          </div>
+        </div>
+      } @empty {
+        <div class="oho-card oho-empty-state">
+          <i class="bi bi-check2-all"></i>
+          No open tasks assigned to you right now.
+        </div>
+      }
     </div>
   </div>
 }

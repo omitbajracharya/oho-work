@@ -15,7 +15,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  margin-bottom: 1.5rem;
+  margin-bottom: 1.35rem;
 
   &__title {
     font-size: 1.35rem;
@@ -23,12 +23,25 @@
     letter-spacing: -0.015em;
     color: $text-primary;
     margin: 0;
+
+    @media (max-width: 575.98px) {
+      font-size: 1.18rem;
+    }
   }
 
   &__subtitle {
     font-size: 0.85rem;
     color: $text-muted;
     margin: 0.15rem 0 0;
+
+    @media (max-width: 575.98px) {
+      font-size: 0.8rem;
+    }
+  }
+
+  @media (max-width: 575.98px) {
+    align-items: flex-start;
+    margin-bottom: 1rem;
   }
 }
 
@@ -66,26 +79,7 @@
   background-color: rgba(9, 30, 66, 0.56);
   backdrop-filter: blur(2px);
   overflow-y: auto;
-}
 
-.oho-empty-state {
-  padding: 3rem 1.5rem;
-  text-align: center;
-  color: $text-muted;
-
-  i {
-    font-size: 2.25rem;
-    opacity: 0.65;
-    display: block;
-    margin-bottom: 0.65rem;
-  }
-}
-
-.cursor-pointer {
-  cursor: pointer;
-}
-
-.oho-modal-backdrop {
   .modal-content {
     border: 1px solid $border-subtle;
     border-radius: $radius-lg;
@@ -108,4 +102,75 @@
     border-top: 1px solid $border-subtle;
     background-color: $surface-subtle;
   }
+
+  @media (max-width: 575.98px) {
+    .modal-dialog {
+      margin: 0.5rem;
+      min-height: calc(100dvh - 1rem);
+    }
+
+    .modal-content {
+      border-radius: $radius-md;
+    }
+
+    .modal-header {
+      padding: 0.85rem 1rem;
+    }
+
+    .modal-body {
+      padding: 1rem;
+    }
+
+    .modal-footer {
+      padding: 0.75rem 1rem;
+      flex-wrap: wrap;
+
+      .btn {
+        flex: 1 1 auto;
+      }
+    }
+  }
+}
+
+.oho-mobile-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.oho-mobile-item {
+  @include card-surface(false);
+  padding: 0.9rem 1rem;
+}
+
+.oho-scroll-pills {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  overflow-x: auto;
+  flex-wrap: nowrap;
+  padding-bottom: 0.2rem;
+  -webkit-overflow-scrolling: touch;
+  @include custom-scrollbar(4px);
+
+  > * {
+    flex-shrink: 0;
+  }
+}
+
+.oho-empty-state {
+  padding: 2.5rem 1.25rem;
+  text-align: center;
+  color: $text-muted;
+
+  i {
+    font-size: 2.1rem;
+    opacity: 0.65;
+    display: block;
+    margin-bottom: 0.6rem;
+  }
+}
+
+.cursor-pointer {
+  cursor: pointer;
 }

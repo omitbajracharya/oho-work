@@ -1,11 +1,11 @@
 @use 'variables' as *;
 
 .login-page {
-  min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1.25rem;
+  padding: 1rem;
   background: radial-gradient(circle at top right, #e9f2ff 0%, $surface-app 55%);
 }
 
@@ -16,36 +16,41 @@
   border: 1px solid $border-subtle;
   border-radius: $radius-lg;
   box-shadow: $shadow-md;
-  padding: 2.25rem;
+  padding: 2.1rem;
+
+  @media (max-width: 575.98px) {
+    padding: 1.45rem 1.25rem;
+    border-radius: $radius-md;
+  }
 
   &__header {
     text-align: center;
-    margin-bottom: 1.75rem;
+    margin-bottom: 1.5rem;
   }
 
   &__logo {
-    width: 50px;
-    height: 50px;
-    margin: 0 auto 0.75rem;
+    width: 48px;
+    height: 48px;
+    margin: 0 auto 0.7rem;
     border-radius: $radius-md;
     background: linear-gradient(135deg, $brand-primary, #2563eb);
     color: #ffffff;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.4rem;
+    font-size: 1.35rem;
     box-shadow: 0 6px 14px rgba(12, 102, 228, 0.25);
   }
 
   &__title {
-    font-size: 1.45rem;
+    font-size: 1.4rem;
     font-weight: 700;
     margin: 0 0 0.2rem;
     color: $text-primary;
   }
 
   &__subtitle {
-    font-size: 0.85rem;
+    font-size: 0.84rem;
     color: $text-muted;
     margin: 0;
   }
@@ -53,7 +58,7 @@
   &__divider {
     position: relative;
     text-align: center;
-    margin: 1.5rem 0 1rem;
+    margin: 1.35rem 0 0.9rem;
 
     &::before {
       content: '';
@@ -68,7 +73,7 @@
       position: relative;
       background: $surface-card;
       padding: 0 0.75rem;
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       color: $text-muted;
       text-transform: uppercase;
       letter-spacing: 0.05em;
