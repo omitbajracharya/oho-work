@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe, TitleCasePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -42,7 +42,7 @@ import { ApiErrorBody, Timesheet, TimesheetStatus } from '../../core/models/api.
     @if (feedbackMessage()) {
       <div class="alert alert-success py-2 small d-flex justify-content-between align-items-center">
         <span><i class="bi bi-check-circle-fill me-2"></i>{{ feedbackMessage() }}</span>
-        <button type="button" class="btn-close btn-sm" (click)="feedbackMessage.set(null)"></button>
+        <button type="button" class="btn-close btn-sm" (click)="dismissFeedback()"></button>
       </div>
     }
 
@@ -247,6 +247,9 @@ import { ApiErrorBody, Timesheet, TimesheetStatus } from '../../core/models/api.
 export class TimesheetsComponent implements OnInit {
   private readonly timesheetService = inject(TimesheetService);
   readonly authService = inject(AuthService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  private feedbackTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly statusTabs: { label: string; value: TimesheetStatus | '' }[] = [
     { label: 'All', value: '' },
@@ -261,11 +264,17 @@ export class TimesheetsComponent implements OnInit {
 
   readonly loading = signal(true);
   readonly creating = signal(false);
-  readonly statusFilter = signal('' as TimesheetStatus | '');
-  readonly timesheets = signal([] as Timesheet[]);
-  readonly activeSheet = signal(null as Timesheet | null);
-  readonly feedbackMessage = signal(null as string | null);
-  readonly modalError = signal(null as string | null);
+  readonly statusFilter = signal<TimesheetStatus | ''>('');
+  readonly timesheets = signal<Timesheet[]>([]);
+  readonly activeSheet = signal<Timesheet | null>(null);
+  readonly feedbackMessage = signal<string | null>(null);
+  readonly modalError = signal<string | null>(null);
+
+  constructor() {
+    this.destroyRef.onDestroy(() => {
+      if (this.feedbackTimer) clearTimeout(this.feedbackTimer);
+    });
+  }
 
   ngOnInit(): void {
     this.loadTimesheets();
@@ -323,7 +332,7 @@ export class TimesheetsComponent implements OnInit {
     this.timesheetService.submit(id).subscribe({
       next: (updated) => {
         this.activeSheet.set(updated);
-        this.feedbackMessage.set('Timesheet submitted for manager review.');
+        this.showFeedback('Timesheet submitted for manager review.');
         this.loadTimesheets();
       },
       error: (err: HttpErrorResponse) => {
@@ -337,7 +346,7 @@ export class TimesheetsComponent implements OnInit {
     this.timesheetService.approve(id, this.reviewNoteInput.trim()).subscribe({
       next: (updated) => {
         this.activeSheet.set(updated);
-        this.feedbackMessage.set('Timesheet approved.');
+        this.showFeedback('Timesheet approved.');
         this.loadTimesheets();
       },
       error: (err: HttpErrorResponse) => {
@@ -357,7 +366,7 @@ export class TimesheetsComponent implements OnInit {
     this.timesheetService.reject(id, note).subscribe({
       next: (updated) => {
         this.activeSheet.set(updated);
-        this.feedbackMessage.set('Timesheet rejected and returned to employee.');
+        this.showFeedback('Timesheet rejected and returned to employee.');
         this.loadTimesheets();
       },
       error: (err: HttpErrorResponse) => {
@@ -365,6 +374,25 @@ export class TimesheetsComponent implements OnInit {
         this.modalError.set(body?.error?.message || 'Unable to reject timesheet.');
       }
     });
+  }
+
+  dismissFeedback(): void {
+    if (this.feedbackTimer) {
+      clearTimeout(this.feedbackTimer);
+      this.feedbackTimer = null;
+    }
+    this.feedbackMessage.set(null);
+  }
+
+  private showFeedback(message: string, durationMs = 3500): void {
+    this.feedbackMessage.set(message);
+    if (this.feedbackTimer) {
+      clearTimeout(this.feedbackTimer);
+    }
+    this.feedbackTimer = setTimeout(() => {
+      this.feedbackMessage.set(null);
+      this.feedbackTimer = null;
+    }, durationMs);
   }
 
   statusBadge(status: TimesheetStatus): string {

@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DatePipe, TitleCasePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -38,7 +38,7 @@ import { ApiErrorBody, DailyUpdate } from '../../core/models/api.models';
     @if (feedbackMessage()) {
       <div class="alert alert-success py-2 small d-flex justify-content-between align-items-center">
         <span><i class="bi bi-check-circle-fill me-2"></i>{{ feedbackMessage() }}</span>
-        <button type="button" class="btn-close btn-sm" (click)="feedbackMessage.set(null)"></button>
+        <button type="button" class="btn-close btn-sm" (click)="dismissFeedback()"></button>
       </div>
     }
 
@@ -181,16 +181,19 @@ export class DailyUpdatesComponent implements OnInit {
   private readonly dailyUpdateService = inject(DailyUpdateService);
   readonly authService = inject(AuthService);
   private readonly fb = inject(FormBuilder);
+  private readonly destroyRef = inject(DestroyRef);
+
+  private feedbackTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly todayIso = new Date().toISOString().slice(0, 10);
   readonly selectedDate = signal(this.todayIso);
   readonly loading = signal(true);
   readonly saving = signal(false);
-  readonly formError = signal(null as string | null);
-  readonly feedbackMessage = signal(null as string | null);
+  readonly formError = signal<string | null>(null);
+  readonly feedbackMessage = signal<string | null>(null);
 
-  readonly updates = signal([] as DailyUpdate[]);
-  readonly pendingInfo = signal(null as PendingUpdatesResponse | null);
+  readonly updates = signal<DailyUpdate[]>([]);
+  readonly pendingInfo = signal<PendingUpdatesResponse | null>(null);
 
   readonly todayOwnUpdate = computed(() => {
     const me = this.authService.currentUser();
@@ -203,6 +206,12 @@ export class DailyUpdatesComponent implements OnInit {
     today: ['', [Validators.required]],
     blockers: ['']
   });
+
+  constructor() {
+    this.destroyRef.onDestroy(() => {
+      if (this.feedbackTimer) clearTimeout(this.feedbackTimer);
+    });
+  }
 
   ngOnInit(): void {
     this.loadData();
@@ -268,7 +277,7 @@ export class DailyUpdatesComponent implements OnInit {
     request$.subscribe({
       next: () => {
         this.saving.set(false);
-        this.feedbackMessage.set(existing ? 'Standup updated successfully.' : 'Standup submitted successfully.');
+        this.showFeedback(existing ? 'Standup updated successfully.' : 'Standup submitted successfully.');
         this.loadData();
       },
       error: (err: HttpErrorResponse) => {
@@ -283,6 +292,25 @@ export class DailyUpdatesComponent implements OnInit {
     const names = pending.pending_users.map((u) => `@${u.name}`).join(', ');
     const text = `Hi ${names} — friendly reminder to submit your daily standup update for ${pending.date} on OHO Work.`;
     navigator.clipboard?.writeText(text);
-    this.feedbackMessage.set('Reminder message copied to clipboard!');
+    this.showFeedback('Reminder message copied to clipboard!');
+  }
+
+  dismissFeedback(): void {
+    if (this.feedbackTimer) {
+      clearTimeout(this.feedbackTimer);
+      this.feedbackTimer = null;
+    }
+    this.feedbackMessage.set(null);
+  }
+
+  private showFeedback(message: string, durationMs = 3500): void {
+    this.feedbackMessage.set(message);
+    if (this.feedbackTimer) {
+      clearTimeout(this.feedbackTimer);
+    }
+    this.feedbackTimer = setTimeout(() => {
+      this.feedbackMessage.set(null);
+      this.feedbackTimer = null;
+    }, durationMs);
   }
 }

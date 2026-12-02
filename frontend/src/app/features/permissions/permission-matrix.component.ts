@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { TitleCasePipe } from '@angular/common';
 import { PermissionService, PermissionUpdateItem } from '../../core/services/permission.service';
 import { AuthService } from '../../core/services/auth.service';
@@ -39,7 +39,7 @@ import { PermissionMatrixRow, UserRole } from '../../core/models/api.models';
     @if (successMessage()) {
       <div class="alert alert-success py-2 small d-flex align-items-center justify-content-between">
         <span><i class="bi bi-check-circle-fill me-2"></i>{{ successMessage() }}</span>
-        <button type="button" class="btn-close btn-sm" (click)="successMessage.set(null)"></button>
+        <button type="button" class="btn-close btn-sm" (click)="dismissSuccess()"></button>
       </div>
     }
 
@@ -96,13 +96,16 @@ import { PermissionMatrixRow, UserRole } from '../../core/models/api.models';
 export class PermissionMatrixComponent implements OnInit {
   private readonly permissionService = inject(PermissionService);
   private readonly authService = inject(AuthService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  private successTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly loading = signal(true);
   readonly saving = signal(false);
-  readonly successMessage = signal(null as string | null);
-  readonly roles = signal(['manager', 'employee'] as UserRole[]);
-  readonly rows = signal([] as PermissionMatrixRow[]);
-  readonly dirtyMap = signal({} as Record<string, PermissionUpdateItem>);
+  readonly successMessage = signal<string | null>(null);
+  readonly roles = signal<UserRole[]>(['manager', 'employee']);
+  readonly rows = signal<PermissionMatrixRow[]>([]);
+  readonly dirtyMap = signal<Record<string, PermissionUpdateItem>>({});
 
   readonly dirtyCount = computed(() => Object.keys(this.dirtyMap()).length);
 
@@ -113,6 +116,12 @@ export class PermissionMatrixComponent implements OnInit {
     }
     return Object.entries(groups).map(([moduleName, items]) => ({ moduleName, items }));
   });
+
+  constructor() {
+    this.destroyRef.onDestroy(() => {
+      if (this.successTimer) clearTimeout(this.successTimer);
+    });
+  }
 
   ngOnInit(): void {
     this.loadMatrix();
@@ -144,7 +153,7 @@ export class PermissionMatrixComponent implements OnInit {
       ...current,
       [`${permissionId}:${role}`]: { permission_id: permissionId, role, allowed }
     }));
-    this.successMessage.set(null);
+    this.dismissSuccess();
   }
 
   saveChanges(): void {
@@ -156,10 +165,29 @@ export class PermissionMatrixComponent implements OnInit {
       next: (res) => {
         this.saving.set(false);
         this.dirtyMap.set({});
-        this.successMessage.set(res.message);
+        this.showSuccess(res.message);
         this.authService.fetchMe().subscribe({ error: () => {} });
       },
       error: () => this.saving.set(false)
     });
+  }
+
+  dismissSuccess(): void {
+    if (this.successTimer) {
+      clearTimeout(this.successTimer);
+      this.successTimer = null;
+    }
+    this.successMessage.set(null);
+  }
+
+  private showSuccess(message: string, durationMs = 3500): void {
+    this.successMessage.set(message);
+    if (this.successTimer) {
+      clearTimeout(this.successTimer);
+    }
+    this.successTimer = setTimeout(() => {
+      this.successMessage.set(null);
+      this.successTimer = null;
+    }, durationMs);
   }
 }
