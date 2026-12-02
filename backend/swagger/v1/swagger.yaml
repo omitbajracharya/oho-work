@@ -1,0 +1,179 @@
+---
+openapi: 3.0.1
+info:
+  title: OHO Work API
+  version: v1
+  description: Project Management, Kanban Board, Daily Standups, Timesheets, and Role-Permission
+    Matrix API
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+security:
+- bearerAuth: []
+paths:
+  "/api/v1/auth/login":
+    post:
+      summary: Authenticate user and issue JWT pair
+      tags:
+      - Auth
+      security: []
+      parameters: []
+      responses:
+        '200':
+          description: login successful
+        '401':
+          description: invalid credentials
+        '423':
+          description: account locked after 5 failed attempts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  example: manager@oho.com.np
+                password:
+                  type: string
+                  example: Password123!
+              required:
+              - email
+              - password
+  "/api/v1/auth/refresh":
+    post:
+      summary: Rotate refresh token and issue new access token
+      tags:
+      - Auth
+      security: []
+      parameters: []
+      responses:
+        '200':
+          description: tokens rotated
+        '401':
+          description: reused or invalid refresh token
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refresh_token:
+                  type: string
+              required:
+              - refresh_token
+  "/api/v1/auth/me":
+    get:
+      summary: Get current authenticated user and permissions
+      tags:
+      - Auth
+      responses:
+        '200':
+          description: current user returned
+        '401':
+          description: expired token rejected with token_expired code
+  "/api/v1/permissions":
+    get:
+      summary: Fetch Role-Permission Matrix
+      tags:
+      - Permissions
+      responses:
+        '200':
+          description: matrix returned for manager
+        '403':
+          description: forbidden for employee
+  "/api/v1/projects/{project_id}/board":
+    get:
+      summary: Get Kanban board columns and tasks
+      tags:
+      - Projects
+      parameters:
+      - name: project_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: board returned
+  "/api/v1/tasks/{id}/move":
+    patch:
+      summary: Move a task across columns or reorder
+      tags:
+      - Tasks
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: assignee moves own task
+        '403':
+          description: employee cannot move someone else's task
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                workflow_column_id:
+                  type: integer
+                position:
+                  type: integer
+              required:
+              - workflow_column_id
+              - position
+  "/api/v1/daily_updates":
+    post:
+      summary: Submit daily standup update
+      tags:
+      - Daily Updates
+      parameters: []
+      responses:
+        '201':
+          description: daily update created
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                daily_update:
+                  type: object
+                  properties:
+                    yesterday:
+                      type: string
+                    today:
+                      type: string
+                    blockers:
+                      type: string
+  "/api/v1/timesheets/{id}/approve":
+    patch:
+      summary: Approve a submitted timesheet
+      tags:
+      - Timesheets
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: timesheet approved by manager
+  "/api/v1/dashboard":
+    get:
+      summary: Get role-aware dashboard summary
+      tags:
+      - Dashboard
+      responses:
+        '200':
+          description: dashboard summary returned
+servers:
+- url: http://localhost:3000
+  description: Local Development
