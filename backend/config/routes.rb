@@ -20,7 +20,20 @@ Rails.application.routes.draw do
           post   "members",          to: "projects#add_member"
           delete "members/:user_id", to: "projects#remove_member"
         end
+        get  "board", to: "tasks#board"
+        post "tasks", to: "tasks#create"
       end
+
+      resources :tasks, only: %i[show update destroy] do
+        member do
+          patch :move
+        end
+        resources :subtasks,  only: %i[create]
+        resources :comments,  only: %i[create]
+        resources :time_logs, only: %i[create]
+      end
+
+      resources :subtasks, only: %i[update destroy]
     end
   end
 end
