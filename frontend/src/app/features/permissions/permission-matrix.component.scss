@@ -13,12 +13,78 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 0.8rem 1rem;
+  padding: 0.75rem 1rem;
   background-color: $surface-card;
   border-bottom: 1px solid $border-subtle;
+}
 
-  &__search {
-    max-width: 260px;
+.search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 240px;
+  max-width: 300px;
+  background-color: $surface-subtle;
+  border: 1px solid $border-subtle;
+  border-radius: $radius-md;
+  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+
+  &:hover {
+    border-color: $border-strong;
+  }
+
+  &:focus-within {
+    background-color: $surface-card;
+    border-color: $brand-primary;
+    box-shadow: 0 0 0 3px rgba(12, 102, 228, 0.14);
+  }
+
+  @media (max-width: 575.98px) {
+    max-width: 100%;
+  }
+
+  &__icon {
+    position: absolute;
+    left: 0.75rem;
+    font-size: 0.85rem;
+    color: $text-muted;
+    pointer-events: none;
+  }
+
+  &__input {
+    width: 100%;
+    border: none;
+    background: transparent;
+    color: $text-primary;
+    font-size: 0.84rem;
+    padding: 0.44rem 2.1rem 0.44rem 2.2rem;
+    outline: none;
+
+    &::placeholder {
+      color: $text-muted;
+    }
+  }
+
+  &__clear {
+    position: absolute;
+    right: 0.4rem;
+    width: 22px;
+    height: 22px;
+    border: none;
+    border-radius: 50%;
+    background-color: transparent;
+    color: $text-muted;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.68rem;
+    cursor: pointer;
+    transition: background-color 0.14s ease, color 0.14s ease;
+
+    &:hover {
+      background-color: #e2e8f0;
+      color: $text-primary;
+    }
   }
 }
 
@@ -34,7 +100,7 @@
   color: $text-secondary;
   font-size: 0.76rem;
   font-weight: 600;
-  padding: 0.26rem 0.68rem;
+  padding: 0.28rem 0.7rem;
   border-radius: 999px;
   cursor: pointer;
   transition: all 0.14s ease;
@@ -176,14 +242,22 @@
   }
 }
 
-.matrix-module-row td {
-  background-color: $surface-subtle;
-  border-top: 1px solid $border-subtle;
-  border-bottom: 1px solid $border-subtle;
-  padding-top: 0.48rem;
-  padding-bottom: 0.48rem;
-  position: sticky;
-  left: 0;
+.matrix-module-row {
+  td {
+    background-color: $surface-subtle;
+    border-top: 1px solid $border-subtle;
+    border-bottom: 1px solid $border-subtle;
+    padding-top: 0.48rem;
+    padding-bottom: 0.48rem;
+  }
+
+  &__inner {
+    position: sticky;
+    left: 0.9rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
 
   &__label {
     font-size: 0.73rem;
@@ -194,13 +268,14 @@
   }
 
   &__badge {
-    display: inline-block;
-    margin-left: 0.45rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     font-size: 0.68rem;
     font-weight: 700;
-    color: $text-muted;
+    color: $text-secondary;
     background-color: #e2e8f0;
-    padding: 0.04rem 0.42rem;
+    padding: 0.06rem 0.46rem;
     border-radius: 999px;
   }
 }

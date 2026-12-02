@@ -54,25 +54,28 @@
   </div>
 } @else if (roleDetails().length > 0) {
   <div class="oho-card matrix-shell">
-    <!-- Toolbar: Search & Module Filter Pills -->
+    <!-- Toolbar: Unified Search Box & Module Filter Pills -->
     <div class="matrix-toolbar">
-      <div class="input-group input-group-sm matrix-toolbar__search">
-        <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+      <div class="search-box">
+        <i class="bi bi-search search-box__icon"></i>
         <input
           type="text"
-          class="form-control border-start-0"
-          placeholder="Filter permissions..."
+          class="search-box__input"
+          placeholder="Search permission or key..."
+          aria-label="Search permissions"
           [value]="searchQuery()"
           (input)="searchQuery.set($any($event.target).value)"
+          (keydown.escape)="searchQuery.set('')"
         />
         @if (searchQuery()) {
           <button
             type="button"
-            class="btn btn-outline-secondary"
+            class="search-box__clear"
+            title="Clear search (Esc)"
             aria-label="Clear search"
             (click)="searchQuery.set('')"
           >
-            <i class="bi bi-x"></i>
+            <i class="bi bi-x-lg"></i>
           </button>
         }
       </div>
@@ -139,8 +142,10 @@
           @for (group of groupedModules(); track group.moduleName) {
             <tr class="matrix-module-row">
               <td [attr.colspan]="2 + roleDetails().length">
-                <span class="matrix-module-row__label">{{ group.moduleName }}</span>
-                <span class="matrix-module-row__badge">{{ group.items.length }}</span>
+                <div class="matrix-module-row__inner">
+                  <span class="matrix-module-row__label">{{ group.moduleName }}</span>
+                  <span class="matrix-module-row__badge">{{ group.items.length }}</span>
+                </div>
               </td>
             </tr>
             @for (perm of group.items; track perm.id) {
@@ -173,7 +178,16 @@
             <tr>
               <td [attr.colspan]="2 + roleDetails().length" class="oho-empty-state">
                 <i class="bi bi-funnel"></i>
-                No permissions match your current filter.
+                <div class="mb-2">No permissions match "<strong>{{ searchQuery() }}</strong>".</div>
+                @if (searchQuery() || selectedModule() !== 'all') {
+                  <button
+                    type="button"
+                    class="btn btn-outline-secondary btn-sm"
+                    (click)="searchQuery.set(''); selectedModule.set('all')"
+                  >
+                    Reset Filters
+                  </button>
+                }
               </td>
             </tr>
           }
