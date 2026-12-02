@@ -76,6 +76,58 @@ import {
         </div>
       </div>
 
+      <!-- Instant Signal Filter Bar -->
+      <div class="card mb-3">
+        <div class="card-body py-2 px-3 d-flex flex-wrap align-items-center gap-2">
+          <div class="input-group input-group-sm" style="max-width: 260px;">
+            <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+            <input
+              type="text"
+              class="form-control border-start-0"
+              placeholder="Search key or title..."
+              [value]="searchQuery()"
+              (input)="searchQuery.set($any($event.target).value)"
+            />
+          </div>
+
+          <select
+            class="form-select form-select-sm"
+            style="max-width: 190px;"
+            [value]="assigneeFilter()"
+            (change)="assigneeFilter.set($any($event.target).value)"
+          >
+            <option value="all">All Assignees</option>
+            <option value="mine">Assigned to Me</option>
+            <option value="unassigned">Unassigned</option>
+            @for (m of members(); track m.id) {
+              <option [value]="m.id.toString()">{{ m.name }}</option>
+            }
+          </select>
+
+          <select
+            class="form-select form-select-sm"
+            style="max-width: 160px;"
+            [value]="priorityFilter()"
+            (change)="priorityFilter.set($any($event.target).value)"
+          >
+            <option value="all">All Priorities</option>
+            <option value="urgent">Urgent</option>
+            <option value="high">High</option>
+            <option value="medium">Medium</option>
+            <option value="low">Low</option>
+          </select>
+
+          @if (hasActiveFilters()) {
+            <button type="button" class="btn btn-outline-secondary btn-sm" (click)="clearFilters()">
+              <i class="bi bi-x-circle me-1"></i>Clear Filters
+            </button>
+            <span class="small text-muted ms-auto">
+              <i class="bi bi-info-circle me-1"></i>Drag-and-drop paused while filtered
+            </span>
+          }
+        </div>
+      </div>
+
       @if (boardError()) {
         <div class="alert alert-danger py-2 small d-flex justify-content-between align-items-center">
           <span>{{ boardError() }}</span>
@@ -84,32 +136,53 @@ import {
       }
 
       <!-- Kanban Columns -->
-      <div class="d-flex gap-3 overflow-x-auto pb-3" cdkDropListGroup style="min-height: 70vh;">
-        @for (col of columns(); track col.id) {
+      <div class="d-flex gap-3 overflow-x-auto pb-3" cdkDropListGroup style="min-height: 68vh;">
+        @for (entry of filteredColumns(); track entry.column.id) {
           <div
-            class="bg-light border rounded-3 p-2 d-flex flex-column"
+            class="border rounded-3 p-2 d-flex flex-column"
+            [class.bg-light]="!isWipExceeded(entry.column, entry.totalCount)"
+            [class.bg-danger-subtle]="isWipExceeded(entry.column, entry.totalCount)"
+            [class.border-danger]="isWipExceeded(entry.column, entry.totalCount)"
             style="min-width: 280px; width: 280px; flex-shrink: 0;"
           >
             <div class="d-flex align-items-center justify-content-between px-2 py-1 mb-2">
-              <span class="fw-bold small text-uppercase text-secondary">{{ col.name }}</span>
-              <span class="badge rounded-pill text-bg-secondary">{{ col.tasks?.length || 0 }}</span>
+              <span class="fw-bold small text-uppercase text-secondary">{{ entry.column.name }}</span>
+
+              <div class="d-flex align-items-center gap-1">
+                @if (isWipExceeded(entry.column, entry.totalCount)) {
+                  <i
+                    class="bi bi-exclamation-triangle-fill text-danger small"
+                    title="WIP limit exceeded"
+                  ></i>
+                }
+                <span
+                  class="badge rounded-pill"
+                  [class]="wipBadgeClass(entry.column, entry.totalCount)"
+                >
+                  @if (hasActiveFilters()) {
+                    {{ entry.visibleTasks.length }}/{{ entry.totalCount }}
+                  } @else if (entry.column.wip_limit) {
+                    {{ entry.totalCount }}/{{ entry.column.wip_limit }}
+                  } @else {
+                    {{ entry.totalCount }}
+                  }
+                </span>
+              </div>
             </div>
 
             <div
               cdkDropList
-              [cdkDropListData]="col.tasks || []"
-              (cdkDropListDropped)="onDrop($event, col)"
+              [cdkDropListData]="entry.column.tasks || []"
+              (cdkDropListDropped)="onDrop($event, entry.column)"
               class="flex-grow-1 d-flex flex-column gap-2 p-1 rounded"
               style="min-height: 120px;"
             >
-              @for (task of col.tasks || []; track task.id) {
+              @for (task of entry.visibleTasks; track task.id) {
                 <div
                   cdkDrag
-                  [cdkDragDisabled]="!canDragTask(task)"
+                  [cdkDragDisabled]="!canDragTask(task) || hasActiveFilters()"
                   (click)="selectedTask.set(task)"
-                  class="card cursor-pointer task-card"
-                  [class.border-start]="true"
-                  [class.border-3]="true"
+                  class="card cursor-pointer task-card border-start border-3"
                   [class]="priorityBorder(task.priority)"
                 >
                   <div class="card-body p-2 px-3">
@@ -152,7 +225,7 @@ import {
                 </div>
               } @empty {
                 <div class="text-center text-muted small py-4 border border-dashed rounded">
-                  Drop tasks here
+                  {{ hasActiveFilters() ? 'No matching tasks' : 'Drop tasks here' }}
                 </div>
               }
             </div>
@@ -326,7 +399,6 @@ export class ProjectBoardComponent implements OnInit {
   readonly authService = inject(AuthService);
   private readonly fb = inject(FormBuilder);
 
-  // Bound from route param :id via withComponentInputBinding()
   readonly id = input.required<string>();
 
   readonly loading = signal(true);
@@ -336,10 +408,61 @@ export class ProjectBoardComponent implements OnInit {
   readonly members = signal([] as User[]);
   readonly allUsers = signal([] as User[]);
 
+  readonly searchQuery = signal('' as string);
+  readonly assigneeFilter = signal('all' as string);
+  readonly priorityFilter = signal('all' as string);
+
   readonly showTaskModal = signal(false);
   readonly savingTask = signal(false);
   readonly showMembersModal = signal(false);
   readonly selectedTask = signal(null as Task | null);
+
+  readonly hasActiveFilters = computed(
+    () =>
+      this.searchQuery().trim().length > 0 ||
+      this.assigneeFilter() !== 'all' ||
+      this.priorityFilter() !== 'all'
+  );
+
+  readonly filteredColumns = computed(() => {
+    const query = this.searchQuery().trim().toLowerCase();
+    const assignee = this.assigneeFilter();
+    const priority = this.priorityFilter();
+    const currentUserId = this.authService.currentUser()?.id;
+
+    return this.columns().map((column) => {
+      const allTasks = column.tasks ?? [];
+      const visibleTasks = allTasks.filter((task) => {
+        if (query && !task.title.toLowerCase().includes(query) && !task.key.toLowerCase().includes(query)) {
+          return false;
+        }
+        if (priority !== 'all' && task.priority !== priority) {
+          return false;
+        }
+        if (assignee === 'mine' && task.assignee?.id !== currentUserId) {
+          return false;
+        }
+        if (assignee === 'unassigned' && task.assignee !== null) {
+          return false;
+        }
+        if (
+          assignee !== 'all' &&
+          assignee !== 'mine' &&
+          assignee !== 'unassigned' &&
+          task.assignee?.id !== Number(assignee)
+        ) {
+          return false;
+        }
+        return true;
+      });
+
+      return {
+        column,
+        totalCount: allTasks.length,
+        visibleTasks
+      };
+    });
+  });
 
   readonly availableUsers = computed(() => {
     const memberIds = new Set(this.members().map((m) => m.id));
@@ -358,6 +481,23 @@ export class ProjectBoardComponent implements OnInit {
   ngOnInit(): void {
     this.loadBoard();
     this.loadProjectDetails();
+  }
+
+  clearFilters(): void {
+    this.searchQuery.set('');
+    this.assigneeFilter.set('all');
+    this.priorityFilter.set('all');
+  }
+
+  isWipExceeded(col: WorkflowColumn, count: number): boolean {
+    return !!col.wip_limit && count > col.wip_limit;
+  }
+
+  wipBadgeClass(col: WorkflowColumn, count: number): string {
+    if (!col.wip_limit) return 'text-bg-secondary';
+    if (count > col.wip_limit) return 'text-bg-danger';
+    if (count === col.wip_limit) return 'text-bg-warning';
+    return 'text-bg-secondary';
   }
 
   loadBoard(): void {
@@ -393,6 +533,7 @@ export class ProjectBoardComponent implements OnInit {
   }
 
   onDrop(event: CdkDragDrop<Task[]>, targetColumn: WorkflowColumn): void {
+    if (this.hasActiveFilters()) return;
     if (event.previousContainer === event.container && event.previousIndex === event.currentIndex) {
       return;
     }
@@ -412,11 +553,14 @@ export class ProjectBoardComponent implements OnInit {
       movedTask.workflow_column_id = targetColumn.id;
     }
 
+    // Trigger Signal recomputation for WIP counts and filtered views
+    this.columns.update((cols) => [...cols]);
+
     this.taskService.moveTask(movedTask.id, targetColumn.id, event.currentIndex).subscribe({
       error: (err: HttpErrorResponse) => {
         const body = err.error as ApiErrorBody | undefined;
         this.boardError.set(body?.error?.message || 'Could not move task.');
-        this.loadBoard(); // Revert board state on failure
+        this.loadBoard();
       }
     });
   }
