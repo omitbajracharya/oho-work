@@ -1,0 +1,129 @@
+@use 'variables' as *;
+@use 'mixins' as *;
+
+.board-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.65rem 0.9rem;
+
+  &__search {
+    max-width: 260px;
+  }
+
+  &__select {
+    max-width: 185px;
+  }
+}
+
+.board-lanes {
+  display: flex;
+  gap: 0.9rem;
+  overflow-x: auto;
+  padding-bottom: 1rem;
+  min-height: 68vh;
+  @include custom-scrollbar(8px);
+}
+
+.board-column {
+  min-width: 285px;
+  width: 285px;
+  flex-shrink: 0;
+  background-color: #ebecf0;
+  border: 1px solid $border-subtle;
+  border-radius: $radius-md;
+  padding: 0.6rem;
+  display: flex;
+  flex-direction: column;
+
+  &--wip-exceeded {
+    background-color: #fff1f2;
+    border-color: #fda4af;
+  }
+
+  &__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.25rem 0.45rem 0.6rem;
+  }
+
+  &__title {
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: $text-secondary;
+  }
+
+  &__dropzone {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    min-height: 140px;
+    padding: 0.15rem;
+  }
+
+  &__empty {
+    text-align: center;
+    color: $text-muted;
+    font-size: 0.8rem;
+    padding: 2rem 0.75rem;
+    border: 1px dashed $border-strong;
+    border-radius: $radius-sm;
+  }
+}
+
+.task-card {
+  @include card-surface(true);
+  padding: 0.65rem 0.8rem;
+  cursor: pointer;
+
+  &__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.35rem;
+  }
+
+  &__key {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: $text-muted;
+  }
+
+  &__priority {
+    font-size: 0.62rem;
+  }
+
+  &__title {
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: $text-primary;
+    margin-bottom: 0.6rem;
+    @include line-clamp(3);
+  }
+
+  &__meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.74rem;
+    color: $text-muted;
+  }
+}
+
+.cdk-drag-preview {
+  box-shadow: $shadow-lg;
+  border-radius: $radius-md;
+}
+
+.cdk-drag-placeholder {
+  opacity: 0.35;
+}
+
+.cdk-drag-animating {
+  transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
+}

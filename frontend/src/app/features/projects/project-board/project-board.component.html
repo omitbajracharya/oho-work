@@ -1,0 +1,302 @@
+@if (loading()) {
+  <div class="text-center py-5">
+    <div class="spinner-border text-primary"></div>
+  </div>
+} @else if (project(); as proj) {
+  <!-- Board Header -->
+  <div class="oho-page-header mb-3">
+    <div class="d-flex align-items-center gap-2">
+      <a routerLink="/projects" class="btn btn-outline-secondary btn-sm" title="Back to Projects">
+        <i class="bi bi-arrow-left"></i>
+      </a>
+      <span class="badge text-bg-primary fs-6">{{ proj.key }}</span>
+      <h1 class="oho-page-header__title">{{ proj.name }}</h1>
+    </div>
+
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <button
+        *appHasPermission="'projects.members'"
+        type="button"
+        class="btn btn-outline-secondary btn-sm"
+        (click)="openMembersModal()"
+      >
+        <i class="bi bi-people me-1"></i>Members ({{ members().length }})
+      </button>
+
+      <button
+        *appHasPermission="'tasks.create'"
+        type="button"
+        class="btn btn-primary btn-sm"
+        (click)="openCreateTaskModal()"
+      >
+        <i class="bi bi-plus-lg me-1"></i>New Task
+      </button>
+    </div>
+  </div>
+
+  <!-- Instant Signal Filter Bar -->
+  <div class="oho-card board-filter-bar mb-3">
+    <div class="input-group input-group-sm board-filter-bar__search">
+      <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+      <input
+        type="text"
+        class="form-control border-start-0"
+        placeholder="Search key or title..."
+        [value]="searchQuery()"
+        (input)="searchQuery.set($any($event.target).value)"
+      />
+    </div>
+
+    <select
+      class="form-select form-select-sm board-filter-bar__select"
+      [value]="assigneeFilter()"
+      (change)="assigneeFilter.set($any($event.target).value)"
+    >
+      <option value="all">All Assignees</option>
+      <option value="mine">Assigned to Me</option>
+      <option value="unassigned">Unassigned</option>
+      @for (m of members(); track m.id) {
+        <option [value]="m.id.toString()">{{ m.name }}</option>
+      }
+    </select>
+
+    <select
+      class="form-select form-select-sm board-filter-bar__select"
+      [value]="priorityFilter()"
+      (change)="priorityFilter.set($any($event.target).value)"
+    >
+      <option value="all">All Priorities</option>
+      <option value="urgent">Urgent</option>
+      <option value="high">High</option>
+      <option value="medium">Medium</option>
+      <option value="low">Low</option>
+    </select>
+
+    @if (hasActiveFilters()) {
+      <button type="button" class="btn btn-outline-secondary btn-sm" (click)="clearFilters()">
+        <i class="bi bi-x-circle me-1"></i>Clear Filters
+      </button>
+      <span class="small text-muted ms-auto">
+        <i class="bi bi-info-circle me-1"></i>Drag-and-drop paused while filtered
+      </span>
+    }
+  </div>
+
+  <!-- Kanban Columns -->
+  <div class="board-lanes" cdkDropListGroup>
+    @for (entry of filteredColumns(); track entry.column.id) {
+      <section
+        class="board-column"
+        [class.board-column--wip-exceeded]="isWipExceeded(entry.column, entry.totalCount)"
+      >
+        <header class="board-column__header">
+          <span class="board-column__title">{{ entry.column.name }}</span>
+
+          <div class="d-flex align-items-center gap-1">
+            @if (isWipExceeded(entry.column, entry.totalCount)) {
+              <i class="bi bi-exclamation-triangle-fill text-danger small" title="WIP limit exceeded"></i>
+            }
+            <span class="badge rounded-pill" [class]="wipBadgeClass(entry.column, entry.totalCount)">
+              @if (hasActiveFilters()) {
+                {{ entry.visibleTasks.length }}/{{ entry.totalCount }}
+              } @else if (entry.column.wip_limit) {
+                {{ entry.totalCount }}/{{ entry.column.wip_limit }}
+              } @else {
+                {{ entry.totalCount }}
+              }
+            </span>
+          </div>
+        </header>
+
+        <div
+          cdkDropList
+          [cdkDropListData]="entry.column.tasks || []"
+          (cdkDropListDropped)="onDrop($event, entry.column)"
+          class="board-column__dropzone"
+        >
+          @for (task of entry.visibleTasks; track task.id) {
+            <article
+              cdkDrag
+              [cdkDragDisabled]="!canDragTask(task) || hasActiveFilters()"
+              (click)="selectedTask.set(task)"
+              class="task-card border-start border-3"
+              [class]="task.priority | priorityBadge: 'border'"
+            >
+              <div class="task-card__top">
+                <span class="task-card__key">{{ task.key }}</span>
+                <div class="d-flex align-items-center gap-1">
+                  @if (!canDragTask(task)) {
+                    <i class="bi bi-lock-fill text-muted small" title="Assigned to another member"></i>
+                  }
+                  <span class="badge task-card__priority" [class]="task.priority | priorityBadge">
+                    {{ task.priority | uppercase }}
+                  </span>
+                </div>
+              </div>
+
+              <div class="task-card__title">{{ task.title }}</div>
+
+              <div class="task-card__meta">
+                <span>
+                  @if (task.subtasks.length > 0) {
+                    <i class="bi bi-check2-square me-1"></i>{{ completedSubtasks(task) }}/{{ task.subtasks.length }}
+                  }
+                </span>
+
+                <div class="d-flex align-items-center gap-2">
+                  @if (task.due_date) {
+                    <span><i class="bi bi-calendar-event me-1"></i>{{ task.due_date | date: 'MMM d' }}</span>
+                  }
+                  @if (task.assignee) {
+                    <span class="oho-avatar oho-avatar--sm" [title]="task.assignee.name">
+                      {{ task.assignee.name | initials }}
+                    </span>
+                  }
+                </div>
+              </div>
+            </article>
+          } @empty {
+            <div class="board-column__empty">
+              {{ hasActiveFilters() ? 'No matching tasks' : 'Drop tasks here' }}
+            </div>
+          }
+        </div>
+      </section>
+    }
+  </div>
+}
+
+<!-- Create Task Modal -->
+@if (showTaskModal()) {
+  <div class="modal d-block oho-modal-backdrop" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold">Create Task</h5>
+          <button type="button" class="btn-close" (click)="showTaskModal.set(false)"></button>
+        </div>
+        <form [formGroup]="taskForm" (ngSubmit)="createTask()">
+          <div class="modal-body">
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Title *</label>
+              <input
+                type="text"
+                class="form-control"
+                formControlName="title"
+                placeholder="e.g. Implement Kanban board filter"
+              />
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Description</label>
+              <textarea class="form-control" rows="3" formControlName="description"></textarea>
+            </div>
+
+            <div class="row g-2 mb-3">
+              <div class="col-6">
+                <label class="form-label small fw-semibold">Column</label>
+                <select class="form-select" formControlName="workflow_column_id">
+                  @for (col of columns(); track col.id) {
+                    <option [ngValue]="col.id">{{ col.name }}</option>
+                  }
+                </select>
+              </div>
+              <div class="col-6">
+                <label class="form-label small fw-semibold">Priority</label>
+                <select class="form-select" formControlName="priority">
+                  <option value="low">Low</option>
+                  <option value="medium">Medium</option>
+                  <option value="high">High</option>
+                  <option value="urgent">Urgent</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="row g-2">
+              <div class="col-6">
+                <label class="form-label small fw-semibold">Assignee</label>
+                <select class="form-select" formControlName="assignee_id">
+                  <option [ngValue]="null">Unassigned</option>
+                  @for (m of members(); track m.id) {
+                    <option [ngValue]="m.id">{{ m.name }}</option>
+                  }
+                </select>
+              </div>
+              <div class="col-6">
+                <label class="form-label small fw-semibold">Due Date</label>
+                <input type="date" class="form-control" formControlName="due_date" />
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-light" (click)="showTaskModal.set(false)">Cancel</button>
+            <button type="submit" class="btn btn-primary" [disabled]="savingTask()">
+              @if (savingTask()) {
+                <span class="spinner-border spinner-border-sm me-1"></span>Creating...
+              } @else {
+                Create Task
+              }
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Manage Project Members Modal -->
+@if (showMembersModal()) {
+  <div class="modal d-block oho-modal-backdrop" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold">Project Members</h5>
+          <button type="button" class="btn-close" (click)="showMembersModal.set(false)"></button>
+        </div>
+        <div class="modal-body">
+          @if (availableUsers().length > 0) {
+            <div class="input-group mb-3">
+              <select class="form-select" #userSelect>
+                @for (u of availableUsers(); track u.id) {
+                  <option [value]="u.id">{{ u.name }} ({{ u.role }})</option>
+                }
+              </select>
+              <button type="button" class="btn btn-primary" (click)="addProjectMember(+userSelect.value)">
+                Add Member
+              </button>
+            </div>
+          }
+
+          <div class="list-group">
+            @for (m of members(); track m.id) {
+              <div class="list-group-item d-flex align-items-center justify-content-between">
+                <div class="d-flex align-items-center gap-2">
+                  <span class="oho-avatar">{{ m.name | initials }}</span>
+                  <div>
+                    <div class="fw-semibold small">{{ m.name }}</div>
+                    <div class="text-muted" style="font-size: 0.75rem;">{{ m.email }} · {{ m.role }}</div>
+                  </div>
+                </div>
+                <button type="button" class="btn btn-outline-danger btn-sm" (click)="removeProjectMember(m.id)">
+                  Remove
+                </button>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Task Detail Modal -->
+@if (selectedTask(); as activeTask) {
+  <app-task-detail-modal
+    [taskId]="activeTask.id"
+    [taskKey]="activeTask.key"
+    [columns]="columns()"
+    [members]="members()"
+    (closed)="selectedTask.set(null)"
+    (taskChanged)="loadBoard()"
+  />
+}

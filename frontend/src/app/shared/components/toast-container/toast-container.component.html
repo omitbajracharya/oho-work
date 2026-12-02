@@ -1,0 +1,20 @@
+<div class="toast-stack" aria-live="polite" aria-atomic="true">
+  @for (toast of toastService.toasts(); track toast.id) {
+    <div class="toast-item toast-item--{{ toast.variant }}" role="status">
+      <i
+        class="bi"
+        [class.bi-check-circle-fill]="toast.variant === 'success'"
+        [class.bi-exclamation-triangle-fill]="toast.variant === 'danger'"
+        [class.bi-info-circle-fill]="toast.variant === 'info'"
+        [class.bi-exclamation-circle-fill]="toast.variant === 'warning'"
+      ></i>
+      <span class="toast-item__message">{{ toast.message }}</span>
+      <button
+        type="button"
+        class="btn-close btn-close-sm"
+        aria-label="Close"
+        (click)="toastService.dismiss(toast.id)"
+      ></button>
+    </div>
+  }
+</div>

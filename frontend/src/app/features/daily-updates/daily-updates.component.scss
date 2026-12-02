@@ -1,0 +1,27 @@
+@use 'variables' as *;
+
+.pending-banner {
+  border-color: #ffe69c;
+  overflow: hidden;
+
+  &__header {
+    background: #fff3cd;
+    color: #664d03;
+    font-size: 0.84rem;
+    font-weight: 600;
+    padding: 0.6rem 0.95rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+}
+
+.standup-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 0.15rem;
+}

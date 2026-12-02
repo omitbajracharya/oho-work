@@ -1,0 +1,26 @@
+@use 'variables' as *;
+
+.matrix-module-row td {
+  background-color: $surface-subtle;
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: $text-secondary;
+  padding-top: 0.55rem;
+  padding-bottom: 0.55rem;
+}
+
+.matrix-key {
+  font-size: 0.78rem;
+  background: $surface-subtle;
+  color: $text-secondary;
+  padding: 0.15rem 0.45rem;
+  border-radius: 4px;
+  border: 1px solid $border-subtle;
+}
+
+.matrix-checkbox {
+  width: 1.2rem;
+  height: 1.2rem;
+}

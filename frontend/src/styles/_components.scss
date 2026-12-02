@@ -1,0 +1,86 @@
+@use 'variables' as *;
+@use 'mixins' as *;
+
+.oho-card {
+  @include card-surface(false);
+}
+
+.oho-card-hover {
+  @include card-surface(true);
+}
+
+.oho-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+
+  &__title {
+    font-size: 1.35rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: $text-primary;
+    margin: 0;
+  }
+
+  &__subtitle {
+    font-size: 0.85rem;
+    color: $text-muted;
+    margin: 0.15rem 0 0;
+  }
+}
+
+.oho-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, $brand-primary, #1d4ed8);
+  color: #ffffff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  flex-shrink: 0;
+
+  &--sm {
+    width: 24px;
+    height: 24px;
+    font-size: 0.65rem;
+  }
+
+  &--lg {
+    width: 36px;
+    height: 36px;
+    font-size: 0.82rem;
+  }
+}
+
+.oho-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: $z-modal-backdrop;
+  background-color: rgba(9, 30, 66, 0.56);
+  backdrop-filter: blur(2px);
+  overflow-y: auto;
+}
+
+.oho-empty-state {
+  padding: 3rem 1.5rem;
+  text-align: center;
+  color: $text-muted;
+
+  i {
+    font-size: 2.25rem;
+    opacity: 0.65;
+    display: block;
+    margin-bottom: 0.65rem;
+  }
+}
+
+.cursor-pointer {
+  cursor: pointer;
+}

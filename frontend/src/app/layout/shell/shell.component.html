@@ -1,0 +1,115 @@
+<app-toast-container />
+
+<div class="shell">
+  @if (mobileNavOpen()) {
+    <div class="shell__backdrop d-lg-none" (click)="closeMobileNav()"></div>
+  }
+
+  <!-- Sidebar -->
+  <aside class="shell__sidebar" [class.shell__sidebar--open]="mobileNavOpen()">
+    <a routerLink="/dashboard" class="shell__brand" (click)="closeMobileNav()">
+      <span class="shell__brand-icon">
+        <i class="bi bi-kanban"></i>
+      </span>
+      <div>
+        <div class="shell__brand-title">OHO Work</div>
+        <div class="shell__brand-sub">Project Suite</div>
+      </div>
+    </a>
+
+    <div class="shell__section-label">Workspace</div>
+    <nav class="shell__nav">
+      <a
+        routerLink="/dashboard"
+        routerLinkActive="shell__nav-link--active"
+        class="shell__nav-link"
+        (click)="closeMobileNav()"
+      >
+        <i class="bi bi-speedometer2"></i>
+        <span>Dashboard</span>
+      </a>
+
+      <a
+        routerLink="/projects"
+        routerLinkActive="shell__nav-link--active"
+        class="shell__nav-link"
+        (click)="closeMobileNav()"
+      >
+        <i class="bi bi-folder2-open"></i>
+        <span>Projects & Board</span>
+      </a>
+
+      <a
+        routerLink="/daily-updates"
+        routerLinkActive="shell__nav-link--active"
+        class="shell__nav-link"
+        (click)="closeMobileNav()"
+      >
+        <i class="bi bi-journal-check"></i>
+        <span>Daily Updates</span>
+      </a>
+
+      <a
+        routerLink="/timesheets"
+        routerLinkActive="shell__nav-link--active"
+        class="shell__nav-link"
+        (click)="closeMobileNav()"
+      >
+        <i class="bi bi-clock-history"></i>
+        <span>Timesheets</span>
+      </a>
+
+      <ng-container *appHasPermission="'permissions.manage'">
+        <div class="shell__section-label mt-3">Administration</div>
+        <a
+          routerLink="/permissions"
+          routerLinkActive="shell__nav-link--active"
+          class="shell__nav-link"
+          (click)="closeMobileNav()"
+        >
+          <i class="bi bi-shield-check"></i>
+          <span>Role Permissions</span>
+        </a>
+      </ng-container>
+    </nav>
+
+    @if (authService.currentUser(); as user) {
+      <div class="shell__profile">
+        <span class="oho-avatar oho-avatar--lg">{{ user.name | initials }}</span>
+        <div class="shell__profile-meta">
+          <div class="shell__profile-name">{{ user.name }}</div>
+          <div class="shell__profile-email">{{ user.email }}</div>
+        </div>
+      </div>
+    }
+  </aside>
+
+  <!-- Main Workspace -->
+  <div class="shell__main">
+    <header class="shell__topbar">
+      <div class="d-flex align-items-center gap-2">
+        <button
+          type="button"
+          class="btn btn-outline-secondary btn-sm d-lg-none"
+          aria-label="Toggle Menu"
+          (click)="mobileNavOpen.set(!mobileNavOpen())"
+        >
+          <i class="bi bi-list fs-5"></i>
+        </button>
+
+        <span class="badge rounded-pill text-bg-primary px-3 py-1">
+          {{ authService.currentUser()?.role | titlecase }}
+        </span>
+        <span class="text-muted small d-none d-sm-inline">OHO Workspace</span>
+      </div>
+
+      <button type="button" class="btn btn-outline-danger btn-sm" (click)="authService.logout()">
+        <i class="bi bi-box-arrow-right me-1"></i>Logout
+      </button>
+    </header>
+
+    <main class="shell__content">
+      <router-outlet />
+    </main>
+  </div>
+</div>

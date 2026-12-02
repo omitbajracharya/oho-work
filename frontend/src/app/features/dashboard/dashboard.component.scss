@@ -1,0 +1,72 @@
+@use 'variables' as *;
+
+.kpi-card {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.15rem 1.25rem;
+
+  &__icon {
+    width: 44px;
+    height: 44px;
+    border-radius: $radius-md;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    flex-shrink: 0;
+
+    &--blue {
+      background: $brand-primary-soft;
+      color: $brand-primary;
+    }
+
+    &--slate {
+      background: #eef2f6;
+      color: $text-secondary;
+    }
+
+    &--green {
+      background: #e6f4ea;
+      color: #198754;
+    }
+
+    &--amber {
+      background: #fef3c7;
+      color: #d97706;
+    }
+  }
+
+  &__label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: $text-muted;
+    margin-bottom: 0.15rem;
+  }
+
+  &__value {
+    font-size: 1.65rem;
+    font-weight: 700;
+    line-height: 1.15;
+  }
+}
+
+.team-pulse {
+  border-color: #b6d4fe;
+  overflow: hidden;
+
+  &__header {
+    background: $brand-primary-soft;
+    color: $brand-primary-hover;
+    font-size: 0.84rem;
+    font-weight: 700;
+    padding: 0.65rem 1rem;
+    border-bottom: 1px solid #cfe2ff;
+  }
+
+  &__stat {
+    font-size: 1.55rem;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+}

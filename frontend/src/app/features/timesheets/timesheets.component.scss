@@ -1,0 +1,8 @@
+@use 'variables' as *;
+
+.review-box {
+  background-color: $surface-subtle;
+  border: 1px solid $border-subtle;
+  border-radius: $radius-md;
+  padding: 1rem;
+}

@@ -1,0 +1,18 @@
+@use 'variables' as *;
+@use 'mixins' as *;
+
+.comment-bubble {
+  background: $surface-subtle;
+  border: 1px solid $border-subtle;
+  border-radius: $radius-sm;
+  padding: 0.6rem 0.85rem;
+}
+
+.time-log-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-height: 210px;
+  overflow-y: auto;
+  @include custom-scrollbar(5px);
+}

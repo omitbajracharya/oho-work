@@ -1,0 +1,287 @@
+<div class="modal d-block oho-modal-backdrop" tabindex="-1">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div class="d-flex align-items-center gap-2">
+          <span class="badge text-bg-primary">{{ taskKey() }}</span>
+          @if (task(); as t) {
+            <span class="text-muted small">Created by {{ t.creator.name }}</span>
+          }
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <button
+            *appHasPermission="'tasks.delete'"
+            type="button"
+            class="btn btn-outline-danger btn-sm"
+            (click)="deleteCurrentTask()"
+          >
+            <i class="bi bi-trash me-1"></i>Delete
+          </button>
+          <button type="button" class="btn-close" (click)="closed.emit()"></button>
+        </div>
+      </div>
+
+      <div class="modal-body">
+        @if (loading()) {
+          <div class="text-center py-5">
+            <div class="spinner-border text-primary"></div>
+          </div>
+        } @else if (task(); as t) {
+          <div class="row g-4">
+            <!-- Left Column: Details, Subtasks & Comments -->
+            <div class="col-lg-8">
+              <form [formGroup]="editForm" (ngSubmit)="saveTaskDetails()">
+                <div class="mb-3">
+                  <label class="form-label small fw-semibold text-muted">Title</label>
+                  <input
+                    type="text"
+                    class="form-control fw-semibold"
+                    formControlName="title"
+                    [readonly]="!canEditTask()"
+                  />
+                </div>
+
+                <div class="mb-3">
+                  <label class="form-label small fw-semibold text-muted">Description</label>
+                  <textarea
+                    class="form-control"
+                    rows="3"
+                    formControlName="description"
+                    placeholder="Add acceptance criteria or technical notes..."
+                    [readonly]="!canEditTask()"
+                  ></textarea>
+                </div>
+
+                @if (canEditTask()) {
+                  <div class="d-flex justify-content-end mb-4">
+                    <button type="submit" class="btn btn-primary btn-sm" [disabled]="savingDetails()">
+                      @if (savingDetails()) {
+                        <span class="spinner-border spinner-border-sm me-1"></span>Saving...
+                      } @else {
+                        Save Changes
+                      }
+                    </button>
+                  </div>
+                }
+              </form>
+
+              <!-- Subtasks Section -->
+              <div class="mb-4">
+                <h6 class="fw-bold mb-2">
+                  <i class="bi bi-check2-square me-1"></i>Subtasks ({{ t.subtasks.length }})
+                </h6>
+
+                <div class="list-group mb-2">
+                  @for (sub of t.subtasks; track sub.id) {
+                    <div class="list-group-item d-flex align-items-center justify-content-between py-2">
+                      <div class="form-check mb-0">
+                        <input
+                          type="checkbox"
+                          class="form-check-input cursor-pointer"
+                          [checked]="sub.completed"
+                          [disabled]="!authService.hasPermission('tasks.subtasks')"
+                          (change)="toggleSubtask(sub, $any($event.target).checked)"
+                        />
+                        <label
+                          class="form-check-label ms-1"
+                          [class.text-decoration-line-through]="sub.completed"
+                          [class.text-muted]="sub.completed"
+                        >
+                          {{ sub.title }}
+                        </label>
+                      </div>
+
+                      <button
+                        *appHasPermission="'tasks.subtasks'"
+                        type="button"
+                        class="btn btn-link text-danger btn-sm p-0"
+                        (click)="removeSubtask(sub.id)"
+                      >
+                        <i class="bi bi-x-lg"></i>
+                      </button>
+                    </div>
+                  } @empty {
+                    <div class="text-muted small fst-italic">No subtasks yet.</div>
+                  }
+                </div>
+
+                <form
+                  *appHasPermission="'tasks.subtasks'"
+                  [formGroup]="subtaskForm"
+                  (ngSubmit)="createSubtask()"
+                  class="d-flex gap-2"
+                >
+                  <input
+                    type="text"
+                    class="form-control form-control-sm"
+                    formControlName="title"
+                    placeholder="Add a subtask..."
+                  />
+                  <button type="submit" class="btn btn-outline-primary btn-sm text-nowrap">
+                    Add Subtask
+                  </button>
+                </form>
+              </div>
+
+              <!-- Comments Section -->
+              <div>
+                <h6 class="fw-bold mb-2">
+                  <i class="bi bi-chat-left-text me-1"></i>Comments ({{ t.comments?.length || 0 }})
+                </h6>
+
+                <form
+                  *appHasPermission="'tasks.comment'"
+                  [formGroup]="commentForm"
+                  (ngSubmit)="postComment()"
+                  class="mb-3"
+                >
+                  <div class="input-group">
+                    <input
+                      type="text"
+                      class="form-control form-control-sm"
+                      formControlName="body"
+                      placeholder="Write a comment..."
+                    />
+                    <button type="submit" class="btn btn-primary btn-sm">Comment</button>
+                  </div>
+                </form>
+
+                <div class="d-flex flex-column gap-2">
+                  @for (c of t.comments || []; track c.id) {
+                    <div class="comment-bubble">
+                      <div class="d-flex justify-content-between small mb-1">
+                        <span class="fw-semibold">{{ c.user.name }}</span>
+                        <span class="text-muted">{{ c.created_at | date: 'short' }}</span>
+                      </div>
+                      <div class="small">{{ c.body }}</div>
+                    </div>
+                  } @empty {
+                    <div class="text-muted small fst-italic">No comments yet.</div>
+                  }
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Column: Metadata & Time Logging -->
+            <div class="col-lg-4">
+              <div class="oho-card p-3 bg-light mb-3" [formGroup]="editForm">
+                <h6 class="fw-bold small text-uppercase text-muted mb-3">Task Properties</h6>
+
+                <div class="mb-3">
+                  <label class="form-label small fw-semibold">Status Column</label>
+                  <select
+                    class="form-select form-select-sm"
+                    formControlName="workflow_column_id"
+                    (change)="saveTaskDetails()"
+                  >
+                    @for (col of columns(); track col.id) {
+                      <option [ngValue]="col.id">{{ col.name }}</option>
+                    }
+                  </select>
+                </div>
+
+                <div class="mb-3">
+                  <label class="form-label small fw-semibold">Assignee</label>
+                  <select
+                    class="form-select form-select-sm"
+                    formControlName="assignee_id"
+                    (change)="saveTaskDetails()"
+                  >
+                    <option [ngValue]="null">Unassigned</option>
+                    @for (m of members(); track m.id) {
+                      <option [ngValue]="m.id">{{ m.name }}</option>
+                    }
+                  </select>
+                </div>
+
+                <div class="mb-3">
+                  <label class="form-label small fw-semibold">Priority</label>
+                  <select
+                    class="form-select form-select-sm"
+                    formControlName="priority"
+                    (change)="saveTaskDetails()"
+                  >
+                    <option value="low">Low</option>
+                    <option value="medium">Medium</option>
+                    <option value="high">High</option>
+                    <option value="urgent">Urgent</option>
+                  </select>
+                </div>
+
+                <div class="mb-0">
+                  <label class="form-label small fw-semibold">Due Date</label>
+                  <input
+                    type="date"
+                    class="form-control form-control-sm"
+                    formControlName="due_date"
+                    (change)="saveTaskDetails()"
+                  />
+                </div>
+              </div>
+
+              <!-- Time Logs Card -->
+              <div class="oho-card p-3">
+                <h6 class="fw-bold small text-uppercase text-muted mb-2">
+                  <i class="bi bi-stopwatch me-1"></i>Time Logs ({{ totalLoggedHours(t) }}h)
+                </h6>
+
+                <form
+                  *appHasPermission="'tasks.log_time'"
+                  [formGroup]="timeForm"
+                  (ngSubmit)="submitTimeLog()"
+                  class="border-bottom pb-3 mb-3"
+                >
+                  <div class="row g-2 mb-2">
+                    <div class="col-5">
+                      <input
+                        type="number"
+                        step="0.25"
+                        min="0.25"
+                        max="24"
+                        class="form-control form-control-sm"
+                        formControlName="hours"
+                        placeholder="Hours"
+                      />
+                    </div>
+                    <div class="col-7">
+                      <input
+                        type="date"
+                        class="form-control form-control-sm"
+                        formControlName="logged_on"
+                      />
+                    </div>
+                  </div>
+                  <div class="input-group input-group-sm">
+                    <input
+                      type="text"
+                      class="form-control"
+                      formControlName="note"
+                      placeholder="Work note..."
+                    />
+                    <button type="submit" class="btn btn-success">Log</button>
+                  </div>
+                </form>
+
+                <div class="time-log-list">
+                  @for (log of t.time_logs || []; track log.id) {
+                    <div class="small border-bottom pb-1">
+                      <div class="d-flex justify-content-between fw-semibold">
+                        <span>{{ log.user?.name || 'Member' }}</span>
+                        <span class="text-success">{{ log.hours }}h ({{ log.logged_on }})</span>
+                      </div>
+                      @if (log.note) {
+                        <div class="text-muted">{{ log.note }}</div>
+                      }
+                    </div>
+                  } @empty {
+                    <div class="text-muted small fst-italic">No time logged yet.</div>
+                  }
+                </div>
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+</div>

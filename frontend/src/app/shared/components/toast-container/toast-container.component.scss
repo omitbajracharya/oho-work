@@ -1,0 +1,65 @@
+@use 'variables' as *;
+
+.toast-stack {
+  position: fixed;
+  top: 1rem;
+  right: 1.25rem;
+  z-index: $z-toast;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-width: 380px;
+  width: calc(100vw - 2.5rem);
+  pointer-events: none;
+}
+
+.toast-item {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.72rem 0.95rem;
+  border-radius: $radius-md;
+  background: $surface-card;
+  border: 1px solid $border-subtle;
+  box-shadow: $shadow-md;
+  font-size: 0.85rem;
+  font-weight: 500;
+  animation: toastSlideIn 0.2s ease-out;
+
+  &__message {
+    flex: 1;
+    color: $text-primary;
+  }
+
+  &--success {
+    border-left: 4px solid #198754;
+    i { color: #198754; }
+  }
+
+  &--danger {
+    border-left: 4px solid #dc3545;
+    i { color: #dc3545; }
+  }
+
+  &--info {
+    border-left: 4px solid $brand-primary;
+    i { color: $brand-primary; }
+  }
+
+  &--warning {
+    border-left: 4px solid #f59e0b;
+    i { color: #d97706; }
+  }
+}
+
+@keyframes toastSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

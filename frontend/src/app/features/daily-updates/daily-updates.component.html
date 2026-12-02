@@ -1,0 +1,157 @@
+<div class="oho-page-header">
+  <div>
+    <h1 class="oho-page-header__title">Daily Standup Updates</h1>
+    <p class="oho-page-header__subtitle">Share daily progress, plans, and blockers across the team.</p>
+  </div>
+
+  <div class="d-flex align-items-center gap-2">
+    <label class="small text-muted fw-semibold mb-0">Filter Date:</label>
+    <input
+      type="date"
+      class="form-control form-control-sm"
+      style="width: auto;"
+      [value]="selectedDate()"
+      (change)="onDateFilterChange($any($event.target).value)"
+    />
+    @if (selectedDate()) {
+      <button type="button" class="btn btn-outline-secondary btn-sm" (click)="onDateFilterChange('')">
+        All Dates
+      </button>
+    }
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Submit / Edit Today's Standup -->
+  <div *appHasPermission="'updates.submit'" class="col-lg-5">
+    <div class="oho-card overflow-hidden">
+      <div class="px-3 py-2 bg-white border-bottom fw-bold d-flex align-items-center justify-content-between">
+        <span>
+          <i class="bi bi-pencil-square me-1 text-primary"></i>
+          {{ todayOwnUpdate() ? "Edit Today's Standup" : "Submit Today's Standup" }}
+        </span>
+        <span class="badge text-bg-light border text-dark">{{ todayIso }}</span>
+      </div>
+      <div class="p-3">
+        @if (formError()) {
+          <div class="alert alert-danger py-2 small">{{ formError() }}</div>
+        }
+
+        <form [formGroup]="form" (ngSubmit)="saveStandup()">
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">What did you complete yesterday? *</label>
+            <textarea
+              class="form-control form-control-sm"
+              rows="3"
+              formControlName="yesterday"
+              placeholder="Completed API endpoints, fixed bugs..."
+            ></textarea>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">What are you working on today? *</label>
+            <textarea
+              class="form-control form-control-sm"
+              rows="3"
+              formControlName="today"
+              placeholder="Building Kanban board UI, writing specs..."
+            ></textarea>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Any blockers?</label>
+            <textarea
+              class="form-control form-control-sm"
+              rows="2"
+              formControlName="blockers"
+              placeholder="None, or describe dependencies..."
+            ></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-primary w-100" [disabled]="saving()">
+            @if (saving()) {
+              <span class="spinner-border spinner-border-sm me-1"></span>Saving...
+            } @else {
+              {{ todayOwnUpdate() ? 'Update Standup' : 'Submit Standup' }}
+            }
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Team Pending Alert + Standup Feed -->
+  <div [class]="authService.hasPermission('updates.submit') ? 'col-lg-7' : 'col-12'">
+    @if (pendingInfo(); as pending) {
+      <div *appHasPermission="'updates.view_team'" class="oho-card pending-banner mb-3">
+        <div class="pending-banner__header">
+          <span>
+            <i class="bi bi-bell-fill me-1"></i>
+            Standup Status ({{ pending.date }}): {{ pending.submitted_count }} submitted, {{ pending.pending_users.length }} pending
+          </span>
+
+          @if (pending.pending_users.length > 0) {
+            <button
+              *appHasPermission="'updates.remind'"
+              type="button"
+              class="btn btn-warning btn-sm py-0 px-2"
+              (click)="copyReminder(pending)"
+            >
+              <i class="bi bi-clipboard me-1"></i>Copy Reminder
+            </button>
+          }
+        </div>
+        @if (pending.pending_users.length > 0) {
+          <div class="px-3 py-2 d-flex flex-wrap gap-2 align-items-center">
+            <span class="small text-muted">Pending:</span>
+            @for (u of pending.pending_users; track u.id) {
+              <span class="badge text-bg-light border text-dark">{{ u.name }}</span>
+            }
+          </div>
+        }
+      </div>
+    }
+
+    @if (loading()) {
+      <div class="text-center py-5">
+        <div class="spinner-border text-primary"></div>
+      </div>
+    } @else {
+      <div class="d-flex flex-column gap-3">
+        @for (item of updates(); track item.id) {
+          <article class="oho-card overflow-hidden">
+            <div class="px-3 py-2 bg-white border-bottom d-flex align-items-center justify-content-between">
+              <div class="d-flex align-items-center gap-2">
+                <span class="oho-avatar">{{ item.user.name | initials }}</span>
+                <span class="fw-bold">{{ item.user.name }}</span>
+                <span class="badge text-bg-secondary">{{ item.user.role | titlecase }}</span>
+              </div>
+              <span class="small text-muted">{{ item.date | date: 'mediumDate' }}</span>
+            </div>
+            <div class="p-3">
+              <div class="mb-2">
+                <div class="standup-label text-muted">Yesterday</div>
+                <div class="small">{{ item.yesterday }}</div>
+              </div>
+              <div class="mb-2">
+                <div class="standup-label text-primary">Today</div>
+                <div class="small">{{ item.today }}</div>
+              </div>
+              <div>
+                <div class="standup-label text-danger">Blockers</div>
+                <div class="small" [class.text-muted]="!item.blockers">
+                  {{ item.blockers || 'None' }}
+                </div>
+              </div>
+            </div>
+          </article>
+        } @empty {
+          <div class="oho-card oho-empty-state">
+            <i class="bi bi-journal-x"></i>
+            <p class="mb-0">No standup updates found for this filter.</p>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</div>

@@ -1,0 +1,152 @@
+<div class="oho-page-header">
+  <div>
+    <h1 class="oho-page-header__title">Welcome back, {{ authService.currentUser()?.name }}</h1>
+    <p class="oho-page-header__subtitle">Here is your current project and workload overview.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a routerLink="/daily-updates" class="btn btn-outline-primary btn-sm">
+      <i class="bi bi-journal-plus me-1"></i>Daily Standup
+    </a>
+    <a routerLink="/projects" class="btn btn-primary btn-sm">
+      <i class="bi bi-kanban me-1"></i>Open Projects
+    </a>
+  </div>
+</div>
+
+@if (loading()) {
+  <div class="text-center py-5">
+    <div class="spinner-border text-primary"></div>
+  </div>
+} @else if (data(); as summary) {
+  <!-- Personal KPI Cards -->
+  <div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+      <div class="oho-card kpi-card h-100">
+        <div class="kpi-card__icon kpi-card__icon--blue"><i class="bi bi-folder2-open"></i></div>
+        <div>
+          <div class="kpi-card__label">Active Projects</div>
+          <div class="kpi-card__value text-primary">{{ summary.active_projects_count }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+      <div class="oho-card kpi-card h-100">
+        <div class="kpi-card__icon kpi-card__icon--slate"><i class="bi bi-list-task"></i></div>
+        <div>
+          <div class="kpi-card__label">My Open Tasks</div>
+          <div class="kpi-card__value">{{ summary.my_open_tasks_count }}</div>
+          @if (summary.my_overdue_tasks_count > 0) {
+            <div class="small text-danger fw-semibold">
+              <i class="bi bi-exclamation-circle me-1"></i>{{ summary.my_overdue_tasks_count }} overdue
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+      <div class="oho-card kpi-card h-100">
+        <div class="kpi-card__icon kpi-card__icon--green"><i class="bi bi-stopwatch"></i></div>
+        <div>
+          <div class="kpi-card__label">Hours This Week</div>
+          <div class="kpi-card__value text-success">{{ summary.hours_logged_this_week }}h</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+      <div class="oho-card kpi-card h-100">
+        <div class="kpi-card__icon kpi-card__icon--amber"><i class="bi bi-journal-check"></i></div>
+        <div>
+          <div class="kpi-card__label">Today's Standup</div>
+          @if (summary.today_update_submitted) {
+            <span class="badge text-bg-success mt-1">
+              <i class="bi bi-check-circle me-1"></i>Submitted
+            </span>
+          } @else {
+            <span class="badge text-bg-warning mt-1">
+              <i class="bi bi-clock me-1"></i>Pending
+            </span>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Manager Team Overview -->
+  @if (summary.team; as team) {
+    <div class="oho-card team-pulse mb-4">
+      <div class="team-pulse__header">
+        <i class="bi bi-people-fill me-2"></i>Team Pulse (Manager Overview)
+      </div>
+      <div class="row g-3 text-center p-3">
+        <div class="col-6 col-md-3">
+          <div class="team-pulse__stat text-success">{{ team.standups_submitted_today }}</div>
+          <div class="small text-muted">Standups Submitted Today</div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="team-pulse__stat text-warning">{{ team.standups_pending_today }}</div>
+          <div class="small text-muted">Standups Pending Today</div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="team-pulse__stat text-info">{{ team.pending_timesheets_count }}</div>
+          <div class="small text-muted">Timesheets Awaiting Review</div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="team-pulse__stat">{{ team.total_open_tasks_count }}</div>
+          <div class="small text-muted">Total Open Project Tasks</div>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- My Assigned Tasks -->
+  <div class="oho-card overflow-hidden">
+    <div class="px-3 py-3 bg-white border-bottom fw-semibold d-flex justify-content-between align-items-center">
+      <span>My Assigned Tasks</span>
+      <a routerLink="/projects" class="small text-decoration-none">View All Boards &rarr;</a>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light small">
+          <tr>
+            <th>Key</th>
+            <th>Title</th>
+            <th>Priority</th>
+            <th>Due Date</th>
+            <th class="text-end">Board</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (task of summary.my_tasks; track task.id) {
+            <tr>
+              <td><span class="badge text-bg-light border text-dark">{{ task.key }}</span></td>
+              <td class="fw-medium">{{ task.title }}</td>
+              <td>
+                <span class="badge" [class]="task.priority | priorityBadge">
+                  {{ task.priority | uppercase }}
+                </span>
+              </td>
+              <td class="small text-muted">
+                {{ task.due_date ? (task.due_date | date: 'mediumDate') : '—' }}
+              </td>
+              <td class="text-end">
+                <a [routerLink]="['/projects', task.project_id]" class="btn btn-sm btn-outline-secondary">
+                  Open Board
+                </a>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="5" class="oho-empty-state">
+                <i class="bi bi-check2-all"></i>
+                No open tasks assigned to you right now.
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}

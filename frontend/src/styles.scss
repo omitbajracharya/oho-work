@@ -1,14 +1,30 @@
+@use 'styles/variables' as *;
+@use 'styles/mixins' as *;
+@use 'styles/components';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 body {
-  background-color: #f4f5f7;
-  color: #172b4d;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, sans-serif;
+  margin: 0;
+  background-color: $surface-app;
+  color: $text-primary;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
-.cursor-pointer {
-  cursor: pointer;
+.btn-primary {
+  --bs-btn-bg: #{$brand-primary};
+  --bs-btn-border-color: #{$brand-primary};
+  --bs-btn-hover-bg: #{$brand-primary-hover};
+  --bs-btn-hover-border-color: #{$brand-primary-hover};
+  --bs-btn-active-bg: #{$brand-primary-hover};
+  --bs-btn-active-border-color: #{$brand-primary-hover};
 }
 
-.card {
-  border: 1px solid #dfe1e6;
-  box-shadow: 0 1px 2px rgba(9, 30, 66, 0.06);
+.table > :not(caption) > * > * {
+  padding: 0.72rem 0.9rem;
 }
