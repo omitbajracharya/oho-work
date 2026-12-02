@@ -37,6 +37,13 @@ export class UserManagementComponent implements OnInit {
   readonly modalError = signal(null as string | null);
   readonly createdCredentials = signal(null as { name: string; email: string; password: string } | null);
 
+  readonly managerCount = computed(() => this.users().filter((u) => u.role === 'manager').length);
+
+  readonly isEditingLastManager = computed(() => {
+    const target = this.editingUser();
+    return !!target && target.role === 'manager' && this.managerCount() <= 1;
+  });
+
   readonly filteredUsers = computed(() => {
     const q = this.searchQuery().trim().toLowerCase();
     const role = this.roleFilter();
@@ -78,13 +85,13 @@ export class UserManagementComponent implements OnInit {
     });
   }
 
-  openCreateUser(): void {
+  openCreateUser(defaultRole = 'employee'): void {
     this.editingUser.set(null);
     this.modalError.set(null);
     this.form.reset({
       name: '',
       email: '',
-      role: 'employee',
+      role: defaultRole,
       password: this.generateRandomPassword(),
       unlock: false
     });
@@ -150,13 +157,15 @@ export class UserManagementComponent implements OnInit {
           }
         });
     } else {
+      const roleToSend = this.isEditingLastManager() ? 'manager' : raw.role;
+
       this.userAdminService
         .update(
           target.id,
           {
             name: raw.name.trim(),
             email: raw.email.trim(),
-            role: raw.role,
+            role: roleToSend,
             password: raw.password || undefined
           },
           raw.unlock
@@ -167,6 +176,10 @@ export class UserManagementComponent implements OnInit {
             this.showModal.set(false);
             this.toast.success(res.message);
             this.loadAll();
+
+            if (target.id === this.authService.currentUser()?.id) {
+              this.authService.fetchMe().subscribe({ error: () => {} });
+            }
           },
           error: (err: HttpErrorResponse) => {
             this.saving.set(false);

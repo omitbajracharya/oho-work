@@ -13,3 +13,10 @@
   gap: 0.65rem;
   padding: 0.7rem 0.95rem;
 }
+
+.locked-role-field {
+  background-color: $surface-subtle;
+  border: 1px solid $border-subtle;
+  border-radius: $radius-md;
+  padding: 0.85rem 1rem;
+}

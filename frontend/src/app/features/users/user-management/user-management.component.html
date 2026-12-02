@@ -59,8 +59,12 @@
     }
   </select>
 
+  <span class="badge text-bg-light border text-dark ms-auto">
+    <i class="bi bi-shield-fill-check text-primary me-1"></i>{{ managerCount() }} Manager(s)
+  </span>
+
   @if (lockedCount() > 0) {
-    <span class="badge text-bg-danger ms-auto">{{ lockedCount() }} locked account(s)</span>
+    <span class="badge text-bg-danger">{{ lockedCount() }} locked account(s)</span>
   }
 </div>
 
@@ -131,7 +135,8 @@
                     <button
                       type="button"
                       class="btn btn-outline-danger btn-sm"
-                      title="Delete User"
+                      [disabled]="u.role === 'manager' && managerCount() <= 1"
+                      [title]="u.role === 'manager' && managerCount() <= 1 ? 'At least one Manager must remain' : 'Delete User'"
                       (click)="deleteUser(u)"
                     >
                       <i class="bi bi-trash"></i>
@@ -184,12 +189,38 @@
 
             <div class="mb-3">
               <label class="form-label small fw-semibold">Workspace Role *</label>
-              <select class="form-select" formControlName="role">
-                @for (r of roles(); track r.key) {
-                  <option [value]="r.key">{{ r.name }} ({{ r.key }})</option>
-                }
-              </select>
-              <div class="form-text">Need another role? Create one in Administration ? Role Permissions.</div>
+
+              @if (isEditingLastManager()) {
+                <div class="locked-role-field">
+                  <div class="d-flex align-items-center justify-content-between">
+                    <div class="d-flex align-items-center gap-2">
+                      <i class="bi bi-shield-lock-fill text-primary"></i>
+                      <span class="fw-semibold small">Manager</span>
+                      <code class="small text-muted">(manager)</code>
+                    </div>
+                    <span class="badge text-bg-primary-subtle text-primary-emphasis border border-primary-subtle">
+                      Sole Manager
+                    </span>
+                  </div>
+                  <p class="small text-muted mt-2 mb-2">
+                    At least one Manager is required. Create a new Manager or promote another team member before changing this role.
+                  </p>
+                  <button
+                    type="button"
+                    class="btn btn-outline-primary btn-sm"
+                    (click)="openCreateUser('manager')"
+                  >
+                    <i class="bi bi-person-plus-fill me-1"></i>Create Another Manager
+                  </button>
+                </div>
+              } @else {
+                <select class="form-select" formControlName="role">
+                  @for (r of roles(); track r.key) {
+                    <option [value]="r.key">{{ r.name }} ({{ r.key }})</option>
+                  }
+                </select>
+                <div class="form-text">Need another role? Create one in Administration ? Role Permissions.</div>
+              }
             </div>
 
             <div class="mb-3">
