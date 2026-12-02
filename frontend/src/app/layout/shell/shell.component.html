@@ -2,12 +2,12 @@
 
 <div class="shell">
   @if (mobileNavOpen()) {
-    <div class="shell__backdrop d-lg-none" (click)="closeMobileNav()"></div>
+    <div class="shell__backdrop d-lg-none" (click)="closeAllMenus()"></div>
   }
 
   <!-- Sidebar -->
   <aside class="shell__sidebar" [class.shell__sidebar--open]="mobileNavOpen()">
-    <a routerLink="/dashboard" class="shell__brand" (click)="closeMobileNav()">
+    <a routerLink="/dashboard" class="shell__brand" (click)="closeAllMenus()">
       <span class="shell__brand-icon">
         <i class="bi bi-kanban"></i>
       </span>
@@ -23,7 +23,7 @@
         routerLink="/dashboard"
         routerLinkActive="shell__nav-link--active"
         class="shell__nav-link"
-        (click)="closeMobileNav()"
+        (click)="closeAllMenus()"
       >
         <i class="bi bi-speedometer2"></i>
         <span>Dashboard</span>
@@ -33,7 +33,7 @@
         routerLink="/projects"
         routerLinkActive="shell__nav-link--active"
         class="shell__nav-link"
-        (click)="closeMobileNav()"
+        (click)="closeAllMenus()"
       >
         <i class="bi bi-folder2-open"></i>
         <span>Projects & Board</span>
@@ -43,7 +43,7 @@
         routerLink="/daily-updates"
         routerLinkActive="shell__nav-link--active"
         class="shell__nav-link"
-        (click)="closeMobileNav()"
+        (click)="closeAllMenus()"
       >
         <i class="bi bi-journal-check"></i>
         <span>Daily Updates</span>
@@ -53,7 +53,7 @@
         routerLink="/timesheets"
         routerLinkActive="shell__nav-link--active"
         class="shell__nav-link"
-        (click)="closeMobileNav()"
+        (click)="closeAllMenus()"
       >
         <i class="bi bi-clock-history"></i>
         <span>Timesheets</span>
@@ -66,7 +66,7 @@
           routerLink="/users"
           routerLinkActive="shell__nav-link--active"
           class="shell__nav-link"
-          (click)="closeMobileNav()"
+          (click)="closeAllMenus()"
         >
           <i class="bi bi-people"></i>
           <span>Users & Onboarding</span>
@@ -77,7 +77,7 @@
           routerLink="/permissions"
           routerLinkActive="shell__nav-link--active"
           class="shell__nav-link"
-          (click)="closeMobileNav()"
+          (click)="closeAllMenus()"
         >
           <i class="bi bi-shield-check"></i>
           <span>Role Permissions</span>
@@ -87,7 +87,7 @@
 
     @if (authService.currentUser(); as user) {
       <div class="shell__profile">
-        <span class="oho-avatar oho-avatar--lg">{{ user.name | initials }}</span>
+        <span class="oho-avatar">{{ user.name | initials }}</span>
         <div class="shell__profile-meta">
           <div class="shell__profile-name">{{ user.name }}</div>
           <div class="shell__profile-email">{{ user.email }}</div>
@@ -99,7 +99,8 @@
   <!-- Main Workspace -->
   <div class="shell__main">
     <header class="shell__topbar">
-      <div class="d-flex align-items-center gap-2">
+      <!-- Left: Mobile Toggle + Breadcrumb -->
+      <div class="topbar-left">
         <button
           type="button"
           class="btn btn-outline-secondary btn-sm d-lg-none"
@@ -109,15 +110,121 @@
           <i class="bi bi-list fs-5"></i>
         </button>
 
-        <span class="badge rounded-pill text-bg-primary px-3 py-1">
-          {{ (authService.currentUser()?.role_name || authService.currentUser()?.role) | titlecase }}
-        </span>
-        <span class="text-muted small d-none d-sm-inline">OHO Workspace</span>
+        <nav class="topbar-breadcrumb" aria-label="Breadcrumb">
+          <a routerLink="/dashboard" class="topbar-breadcrumb__root d-none d-sm-inline">OHO Work</a>
+          <span class="topbar-breadcrumb__sep d-none d-sm-inline">/</span>
+          <span class="topbar-breadcrumb__section d-none d-md-inline">{{ breadcrumb().section }}</span>
+          <span class="topbar-breadcrumb__sep d-none d-md-inline">/</span>
+          <span class="topbar-breadcrumb__current">{{ breadcrumb().label }}</span>
+        </nav>
       </div>
 
-      <button type="button" class="btn btn-outline-danger btn-sm" (click)="authService.logout()">
-        <i class="bi bi-box-arrow-right me-1"></i>Logout
-      </button>
+      <!-- Right: Date Pill, Quick Actions & User Menu -->
+      <div class="topbar-right">
+        <span class="topbar-date d-none d-xl-inline-flex">
+          <i class="bi bi-calendar3"></i>
+          {{ today | date: 'EEE, MMM d, y' }}
+        </span>
+
+        <!-- Quick Actions Dropdown -->
+        <div class="position-relative" (click)="$event.stopPropagation()">
+          <button
+            type="button"
+            class="btn btn-primary btn-sm topbar-quick-btn"
+            (click)="toggleQuickMenu($event)"
+          >
+            <i class="bi bi-plus-lg"></i>
+            <span class="d-none d-sm-inline">Quick</span>
+            <i class="bi bi-chevron-down small"></i>
+          </button>
+
+          @if (quickMenuOpen()) {
+            <div class="topbar-dropdown topbar-dropdown--sm">
+              <div class="topbar-dropdown__header">Quick Navigation</div>
+              <a routerLink="/projects" class="topbar-dropdown__item" (click)="closeAllMenus()">
+                <i class="bi bi-kanban text-primary"></i>
+                <span>Projects & Kanban</span>
+              </a>
+              <a routerLink="/daily-updates" class="topbar-dropdown__item" (click)="closeAllMenus()">
+                <i class="bi bi-journal-plus text-success"></i>
+                <span>Daily Standup</span>
+              </a>
+              <a routerLink="/timesheets" class="topbar-dropdown__item" (click)="closeAllMenus()">
+                <i class="bi bi-stopwatch text-warning"></i>
+                <span>Weekly Timesheets</span>
+              </a>
+              <a
+                *appHasPermission="'users.manage'"
+                routerLink="/users"
+                class="topbar-dropdown__item"
+                (click)="closeAllMenus()"
+              >
+                <i class="bi bi-person-plus text-info"></i>
+                <span>Onboard Team Member</span>
+              </a>
+            </div>
+          }
+        </div>
+
+        <span class="topbar-divider d-none d-sm-inline-block"></span>
+
+        <!-- User Account Dropdown -->
+        @if (authService.currentUser(); as user) {
+          <div class="position-relative" (click)="$event.stopPropagation()">
+            <button type="button" class="topbar-user-btn" (click)="toggleUserMenu($event)">
+              <span class="oho-avatar oho-avatar--sm">{{ user.name | initials }}</span>
+              <div class="topbar-user-btn__info d-none d-md-flex">
+                <span class="topbar-user-btn__name">{{ user.name }}</span>
+                <span class="topbar-user-btn__role">
+                  {{ (user.role_name || user.role) | titlecase }}
+                </span>
+              </div>
+              <i class="bi bi-chevron-down text-muted small"></i>
+            </button>
+
+            @if (userMenuOpen()) {
+              <div class="topbar-dropdown">
+                <div class="topbar-dropdown__profile">
+                  <div class="fw-bold text-dark small">{{ user.name }}</div>
+                  <div class="text-muted" style="font-size: 0.75rem;">{{ user.email }}</div>
+                  <span class="badge rounded-pill text-bg-primary mt-1">
+                    {{ (user.role_name || user.role) | titlecase }}
+                  </span>
+                </div>
+
+                <a routerLink="/dashboard" class="topbar-dropdown__item" (click)="closeAllMenus()">
+                  <i class="bi bi-speedometer2"></i>
+                  <span>My Dashboard</span>
+                </a>
+                <a routerLink="/timesheets" class="topbar-dropdown__item" (click)="closeAllMenus()">
+                  <i class="bi bi-clock-history"></i>
+                  <span>My Timesheets</span>
+                </a>
+                <a
+                  *appHasPermission="'permissions.manage'"
+                  routerLink="/permissions"
+                  class="topbar-dropdown__item"
+                  (click)="closeAllMenus()"
+                >
+                  <i class="bi bi-shield-check"></i>
+                  <span>Role Permissions</span>
+                </a>
+
+                <div class="topbar-dropdown__divider"></div>
+
+                <button
+                  type="button"
+                  class="topbar-dropdown__item topbar-dropdown__item--danger"
+                  (click)="authService.logout()"
+                >
+                  <i class="bi bi-box-arrow-right"></i>
+                  <span>Sign Out</span>
+                </button>
+              </div>
+            }
+          </div>
+        }
+      </div>
     </header>
 
     <main class="shell__content">
