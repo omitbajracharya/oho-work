@@ -1,20 +1,39 @@
 <div class="toast-stack" aria-live="polite" aria-atomic="true">
   @for (toast of toastService.toasts(); track toast.id) {
-    <div class="toast-item toast-item--{{ toast.variant }}" role="status">
-      <i
-        class="bi"
-        [class.bi-check-circle-fill]="toast.variant === 'success'"
-        [class.bi-exclamation-triangle-fill]="toast.variant === 'danger'"
-        [class.bi-info-circle-fill]="toast.variant === 'info'"
-        [class.bi-exclamation-circle-fill]="toast.variant === 'warning'"
-      ></i>
-      <span class="toast-item__message">{{ toast.message }}</span>
+    <div
+      class="toast-item toast-item--{{ toast.variant }}"
+      [class.toast-item--leaving]="toast.leaving"
+      [class.toast-item--paused]="toast.paused"
+      [style.--toast-duration]="toast.durationMs + 'ms'"
+      [attr.role]="toast.variant === 'danger' ? 'alert' : 'status'"
+      (mouseenter)="toastService.pause(toast.id)"
+      (mouseleave)="toastService.resume(toast.id)"
+    >
+      <div class="toast-item__icon" aria-hidden="true">
+        <i
+          class="bi"
+          [class.bi-check-lg]="toast.variant === 'success'"
+          [class.bi-exclamation-triangle-fill]="toast.variant === 'danger'"
+          [class.bi-info-lg]="toast.variant === 'info'"
+          [class.bi-exclamation-lg]="toast.variant === 'warning'"
+        ></i>
+      </div>
+
+      <div class="toast-item__body">
+        <div class="toast-item__title">{{ toast.title }}</div>
+        <div class="toast-item__message">{{ toast.message }}</div>
+      </div>
+
       <button
         type="button"
-        class="btn-close btn-close-sm"
-        aria-label="Close"
+        class="toast-item__close"
+        aria-label="Dismiss notification"
         (click)="toastService.dismiss(toast.id)"
-      ></button>
+      >
+        <i class="bi bi-x-lg"></i>
+      </button>
+
+      <div class="toast-item__progress" aria-hidden="true"></div>
     </div>
   }
 </div>

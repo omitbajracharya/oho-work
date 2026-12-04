@@ -1,0 +1,36 @@
+@if (dialog.state(); as cfg) {
+  <div class="confirm-backdrop" role="dialog" aria-modal="true" (click)="dialog.resolve(false)">
+    <div class="confirm-card" (click)="$event.stopPropagation()">
+      <div class="confirm-card__header">
+        <div class="confirm-card__icon confirm-card__icon--{{ cfg.variant }}" aria-hidden="true">
+          <i
+            class="bi"
+            [class.bi-trash3-fill]="cfg.variant === 'danger'"
+            [class.bi-exclamation-triangle-fill]="cfg.variant === 'warning'"
+            [class.bi-question-circle-fill]="cfg.variant === 'primary'"
+          ></i>
+        </div>
+        <div class="confirm-card__content">
+          <h2 class="confirm-card__title">{{ cfg.title }}</h2>
+          <p class="confirm-card__message">{{ cfg.message }}</p>
+        </div>
+      </div>
+
+      <div class="confirm-card__actions">
+        <button type="button" class="btn btn-light border btn-sm px-3" (click)="dialog.resolve(false)">
+          {{ cfg.cancelLabel }}
+        </button>
+        <button
+          type="button"
+          class="btn btn-sm px-3 fw-semibold"
+          [class.btn-danger]="cfg.variant === 'danger'"
+          [class.btn-warning]="cfg.variant === 'warning'"
+          [class.btn-primary]="cfg.variant === 'primary'"
+          (click)="dialog.resolve(true)"
+        >
+          {{ cfg.confirmLabel }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

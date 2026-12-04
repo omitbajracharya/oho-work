@@ -9,7 +9,7 @@
     </div>
 
     @if (errorMessage()) {
-      <div class="alert alert-danger py-2 small d-flex align-items-center gap-2" role="alert">
+      <div class="px-3 py-2 mb-3 rounded-3 border border-danger-subtle bg-danger-subtle text-danger-emphasis small d-flex align-items-center gap-2" role="alert">
         <i class="bi bi-exclamation-triangle-fill"></i>
         <span>{{ errorMessage() }}</span>
       </div>
@@ -50,11 +50,19 @@
 
       <button type="submit" class="btn btn-primary w-100 fw-semibold py-2 mt-2" [disabled]="loading()">
         @if (loading()) {
-          <span class="spinner-border spinner-border-sm me-2"></span>Signing in...
+          <span class="spinner-border spinner-border-sm me-2"></span>
+          {{ wakingServer() ? 'Waking API server...' : 'Signing in...' }}
         } @else {
           Sign In
         }
       </button>
+
+      @if (wakingServer()) {
+        <div class="mt-2 px-3 py-2 rounded-3 border border-primary-subtle bg-primary-subtle text-primary-emphasis small d-flex align-items-center gap-2">
+          <i class="bi bi-hourglass-split"></i>
+          <span>API server is waking from idle sleep — first sign-in can take up to 30 seconds.</span>
+        </div>
+      }
     </form>
 
     <div class="login-card__divider">
