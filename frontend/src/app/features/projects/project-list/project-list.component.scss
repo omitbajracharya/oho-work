@@ -1,42 +1,116 @@
 @use 'variables' as *;
 @use 'mixins' as *;
 
+.projects-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+  gap: 1.15rem;
+
+  &__empty {
+    grid-column: 1 / -1;
+  }
+}
+
 .project-card {
   display: flex;
   flex-direction: column;
   padding: 1.25rem;
+  min-height: 205px;
 
   &--archived {
-    opacity: 0.72;
+    opacity: 0.78;
+    background-color: $surface-subtle;
   }
 
   &__top {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 0.75rem;
+    gap: 0.5rem;
+    margin-bottom: 0.85rem;
+  }
+
+  &__key {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.22rem 0.6rem;
+    border-radius: $radius-sm;
+    background-color: $brand-primary;
+    color: #ffffff;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+
+  &__count {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: $text-secondary;
+    background-color: $surface-subtle;
+    border: 1px solid $border-subtle;
+    border-radius: 999px;
+    padding: 0.18rem 0.6rem;
+    white-space: nowrap;
+  }
+
+  &__body {
+    flex: 1 1 auto;
+    margin-bottom: 1rem;
   }
 
   &__title {
     font-size: 1.08rem;
     font-weight: 700;
     color: $text-primary;
-    margin: 0 0 0.4rem;
+    margin: 0 0 0.35rem;
   }
 
   &__desc {
-    flex: 1;
     font-size: 0.85rem;
-    color: $text-muted;
-    margin: 0 0 1rem;
-    @include line-clamp(3);
+    color: $text-secondary;
+    margin: 0;
+    @include line-clamp(2);
   }
 
   &__footer {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 0.75rem;
     padding-top: 0.85rem;
     border-top: 1px solid $border-subtle;
+  }
+
+  &__date {
+    font-size: 0.78rem;
+    color: $text-muted;
+    white-space: nowrap;
+  }
+
+  &__actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex-shrink: 0;
+  }
+
+  &__archive-btn {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  &__open-btn {
+    height: 34px;
+    padding: 0 0.85rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-weight: 600;
+    white-space: nowrap;
   }
 }

@@ -34,57 +34,65 @@
     <div class="spinner-border text-primary"></div>
   </div>
 } @else {
-  <div class="row g-3">
+  <div class="projects-grid">
     @for (project of visibleProjects(); track project.id) {
-      <div class="col-md-6 col-xl-4">
-        <div class="oho-card-hover project-card h-100" [class.project-card--archived]="project.archived">
-          <div class="project-card__top">
-            <span class="badge text-bg-primary">{{ project.key }}</span>
+      <article class="oho-card-hover project-card" [class.project-card--archived]="project.archived">
+        <div class="project-card__top">
+          <div class="d-flex align-items-center gap-2">
+            <span class="project-card__key">{{ project.key }}</span>
             @if (project.archived) {
-              <span class="badge text-bg-secondary">Archived</span>
-            } @else {
-              <span class="small text-muted fw-medium">{{ project.tasks_sequence }} tasks</span>
+              <span class="badge text-bg-warning-subtle text-warning-emphasis border border-warning-subtle">
+                Archived
+              </span>
             }
           </div>
 
+          <span class="project-card__count">
+            <i class="bi bi-check2-square me-1"></i>{{ project.tasks_sequence }} {{ project.tasks_sequence === 1 ? 'task' : 'tasks' }}
+          </span>
+        </div>
+
+        <div class="project-card__body">
           <h2 class="project-card__title">{{ project.name }}</h2>
           <p class="project-card__desc">
-            {{ project.description || 'No description provided.' }}
+            {{ project.description || 'No project description provided.' }}
           </p>
+        </div>
 
-          <div class="project-card__footer">
-            <span class="small text-muted">Created {{ project.created_at | date: 'mediumDate' }}</span>
+        <div class="project-card__footer">
+          <span class="project-card__date">
+            <i class="bi bi-calendar3 me-1"></i>{{ project.created_at | date: 'mediumDate' }}
+          </span>
 
-            <div class="d-flex gap-2">
-              @if (!project.archived) {
-                <button
-                  *appHasPermission="'projects.archive'"
-                  type="button"
-                  class="btn btn-outline-secondary btn-sm"
-                  title="Archive Project"
-                  (click)="archiveProject(project)"
-                >
-                  <i class="bi bi-archive"></i>
-                </button>
-              }
-              <a [routerLink]="['/projects', project.id]" class="btn btn-primary btn-sm">
-                Open Board <i class="bi bi-arrow-right ms-1"></i>
-              </a>
-            </div>
+          <div class="project-card__actions">
+            <button
+              *appHasPermission="'projects.manage'"
+              type="button"
+              class="btn btn-outline-secondary btn-sm project-card__archive-btn"
+              [title]="project.archived ? 'Restore Project' : 'Archive Project'"
+              (click)="archiveProject(project)"
+            >
+              <i class="bi" [class.bi-archive]="!project.archived" [class.bi-arrow-counterclockwise]="project.archived"></i>
+            </button>
+
+            <a
+              [routerLink]="['/projects', project.id]"
+              class="btn btn-primary btn-sm project-card__open-btn"
+            >
+              <span>Open Board</span>
+              <i class="bi bi-arrow-right"></i>
+            </a>
           </div>
         </div>
-      </div>
+      </article>
     } @empty {
-      <div class="col-12">
-        <div class="oho-card oho-empty-state">
-          <i class="bi bi-folder2"></i>
-          <p class="mb-0">No projects found.</p>
-        </div>
+      <div class="oho-card oho-empty-state projects-grid__empty">
+        <i class="bi bi-folder2-open"></i>
+        No projects found. Create a new project to start managing tasks.
       </div>
     }
   </div>
 }
-
 <!-- Create Project Modal -->
 @if (showModal()) {
   <div class="modal d-block oho-modal-backdrop" tabindex="-1">
@@ -111,7 +119,7 @@
             </div>
 
             <div class="mb-3">
-              <label class="form-label small fw-semibold">Project Key * (2–10 uppercase letters/numbers)</label>
+              <label class="form-label small fw-semibold">Project Key * (2â€“10 uppercase letters/numbers)</label>
               <input
                 type="text"
                 class="form-control text-uppercase"
