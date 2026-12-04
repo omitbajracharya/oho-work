@@ -43,14 +43,24 @@ module Api
         authorize @project, :manage_members?
         user = User.find(params.require(:user_id))
         @project.project_members.create!(user: user)
-        render json: { members: UserBlueprint.render_as_hash(@project.members.reload) }, status: :created
+        @project.reload
+
+        render json: {
+          project: ProjectBlueprint.render_as_hash(@project, view: :detailed),
+          members: UserBlueprint.render_as_hash(@project.members)
+        }, status: :created
       end
 
       def remove_member
         authorize @project, :manage_members?
         member = @project.project_members.find_by!(user_id: params[:user_id])
         member.destroy!
-        head :no_content
+        @project.reload
+
+        render json: {
+          project: ProjectBlueprint.render_as_hash(@project, view: :detailed),
+          members: UserBlueprint.render_as_hash(@project.members)
+        }, status: :ok
       end
 
       private
