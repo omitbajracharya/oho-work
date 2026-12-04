@@ -7,6 +7,7 @@ import { ProjectService } from '../../../core/services/project.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { HasPermissionDirective } from '../../../shared/directives/has-permission.directive';
 import { ApiErrorBody, Project } from '../../../core/models/api.models';
+import { AuthService } from '../../../core/services/auth.service';
 
 @Component({
   selector: 'app-project-list',
@@ -20,6 +21,7 @@ export class ProjectListComponent implements OnInit {
   private readonly projectService = inject(ProjectService);
   private readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);
+  public readonly authService = inject(AuthService);
 
   readonly loading = signal(true);
   readonly saving = signal(false);
@@ -44,7 +46,7 @@ export class ProjectListComponent implements OnInit {
 
   loadProjects(): void {
     this.loading.set(true);
-    this.projectService.list().subscribe({
+    this.projectService.list(true).subscribe({
       next: (list) => {
         this.projects.set(list);
         this.loading.set(false);
@@ -94,7 +96,7 @@ export class ProjectListComponent implements OnInit {
     this.projectService.archive(project.id).subscribe({
       next: (updated) => {
         this.projects.update((list) => list.map((p) => (p.id === updated.id ? updated : p)));
-        this.toast.info(`Project ${updated.key} archived.`);
+        this.toast.info(`Project ${updated.key} ${updated.archived ? 'archived' : 'restored'}.`);
       }
     });
   }

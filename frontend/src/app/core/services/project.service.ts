@@ -9,9 +9,10 @@ export class ProjectService {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = environment.apiUrl;
 
-  list(): Observable<Project[]> {
+  list(includeArchived = false): Observable<Project[]> {
+    const query = includeArchived ? '?include_archived=true' : '';
     return this.http
-      .get<{ projects: Project[] }>(`${this.apiUrl}/projects`)
+      .get<{ projects: Project[] }>(`${this.apiUrl}/projects${query}`)
       .pipe(map((res) => res.projects));
   }
 

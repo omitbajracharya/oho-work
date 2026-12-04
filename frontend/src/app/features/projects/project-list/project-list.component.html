@@ -66,7 +66,7 @@
 
           <div class="project-card__actions">
             <button
-              *appHasPermission="'projects.manage'"
+              *appHasPermission="'projects.archive'"
               type="button"
               class="btn btn-outline-secondary btn-sm project-card__archive-btn"
               [title]="project.archived ? 'Restore Project' : 'Archive Project'"
@@ -88,11 +88,16 @@
     } @empty {
       <div class="oho-card oho-empty-state projects-grid__empty">
         <i class="bi bi-folder2-open"></i>
-        No projects found. Create a new project to start managing tasks.
+        @if (authService.hasPermission('projects.create')) {
+          No projects found. Create a new project to start managing tasks.
+        } @else {
+          No projects assigned to you yet. Ask your manager to add you to a project.
+        }
       </div>
     }
   </div>
 }
+
 <!-- Create Project Modal -->
 @if (showModal()) {
   <div class="modal d-block oho-modal-backdrop" tabindex="-1">
@@ -105,7 +110,10 @@
         <form [formGroup]="form" (ngSubmit)="createProject()">
           <div class="modal-body">
             @if (formError()) {
-              <div class="alert alert-danger py-2 small">{{ formError() }}</div>
+              <div class="px-3 py-2 mb-3 rounded-3 border border-danger-subtle bg-danger-subtle text-danger-emphasis small d-flex align-items-center gap-2" role="alert">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+                <span>{{ formError() }}</span>
+              </div>
             }
 
             <div class="mb-3">
@@ -119,7 +127,7 @@
             </div>
 
             <div class="mb-3">
-              <label class="form-label small fw-semibold">Project Key * (2–10 uppercase letters/numbers)</label>
+              <label class="form-label small fw-semibold">Project Key * (2-10 uppercase letters/numbers)</label>
               <input
                 type="text"
                 class="form-control text-uppercase"
