@@ -18,171 +18,238 @@
     <div class="spinner-border text-primary"></div>
   </div>
 } @else if (data(); as summary) {
-  <!-- Personal KPI Cards -->
-  <div class="row g-2 g-sm-3 mb-4">
-    <div class="col-6 col-xl-3">
-      <div class="oho-card kpi-card h-100">
-        <div class="kpi-card__icon kpi-card__icon--blue"><i class="bi bi-folder2-open"></i></div>
-        <div>
-          <div class="kpi-card__label">Active Projects</div>
-          <div class="kpi-card__value text-primary">{{ summary.active_projects_count }}</div>
+  <div class="dash-layout">
+    <!-- Left / Primary Feed Column -->
+    <div class="dash-feed">
+      <!-- Personal KPI Cards -->
+      <div class="row g-2 g-sm-3 mb-4">
+        <div class="col-6 col-xl-3">
+          <div class="oho-card kpi-card h-100">
+            <div class="kpi-card__icon kpi-card__icon--blue"><i class="bi bi-folder2-open"></i></div>
+            <div>
+              <div class="kpi-card__label">Active Projects</div>
+              <div class="kpi-card__value text-primary">{{ summary.active_projects_count }}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-6 col-xl-3">
+          <div class="oho-card kpi-card h-100">
+            <div class="kpi-card__icon kpi-card__icon--slate"><i class="bi bi-list-task"></i></div>
+            <div>
+              <div class="kpi-card__label">My Open Tasks</div>
+              <div class="kpi-card__value">{{ summary.my_open_tasks_count }}</div>
+              @if (summary.my_overdue_tasks_count > 0) {
+                <div class="small text-danger fw-semibold">
+                  <i class="bi bi-exclamation-circle me-1"></i>{{ summary.my_overdue_tasks_count }} overdue
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+
+        <div class="col-6 col-xl-3">
+          <div class="oho-card kpi-card h-100">
+            <div class="kpi-card__icon kpi-card__icon--green"><i class="bi bi-stopwatch"></i></div>
+            <div>
+              <div class="kpi-card__label">Hours This Week</div>
+              <div class="kpi-card__value text-success">{{ summary.hours_logged_this_week }}h</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-6 col-xl-3">
+          <div class="oho-card kpi-card h-100">
+            <div class="kpi-card__icon kpi-card__icon--amber"><i class="bi bi-journal-check"></i></div>
+            <div>
+              <div class="kpi-card__label">Today's Standup</div>
+              @if (summary.today_update_submitted) {
+                <span class="badge text-bg-success mt-1">
+                  <i class="bi bi-check-circle me-1"></i>Submitted
+                </span>
+              } @else {
+                <span class="badge text-bg-warning mt-1">
+                  <i class="bi bi-clock me-1"></i>Pending
+                </span>
+              }
+            </div>
+          </div>
         </div>
       </div>
-    </div>
 
-    <div class="col-6 col-xl-3">
-      <div class="oho-card kpi-card h-100">
-        <div class="kpi-card__icon kpi-card__icon--slate"><i class="bi bi-list-task"></i></div>
-        <div>
-          <div class="kpi-card__label">My Open Tasks</div>
-          <div class="kpi-card__value">{{ summary.my_open_tasks_count }}</div>
-          @if (summary.my_overdue_tasks_count > 0) {
-            <div class="small text-danger fw-semibold">
-              <i class="bi bi-exclamation-circle me-1"></i>{{ summary.my_overdue_tasks_count }} overdue
+      <!-- My Assigned Tasks: Desktop Table -->
+      <div class="oho-card overflow-hidden d-none d-md-block">
+        <div class="px-3 py-3 bg-white border-bottom fw-semibold d-flex justify-content-between align-items-center">
+          <span>My Assigned Tasks</span>
+          <a routerLink="/projects" class="small text-decoration-none">View All Boards &rarr;</a>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light small">
+              <tr>
+                <th>Key</th>
+                <th>Title</th>
+                <th>Priority</th>
+                <th>Due Date</th>
+                <th class="text-end">Board</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (task of summary.my_tasks; track task.id) {
+                <tr>
+                  <td><span class="badge text-bg-light border text-dark">{{ task.key }}</span></td>
+                  <td class="fw-medium">{{ task.title }}</td>
+                  <td>
+                    <span class="badge" [class]="task.priority | priorityBadge">
+                      {{ task.priority | uppercase }}
+                    </span>
+                  </td>
+                  <td class="small text-muted">
+                    {{ task.due_date ? (task.due_date | date: 'mediumDate') : '—' }}
+                  </td>
+                  <td class="text-end">
+                    <a [routerLink]="['/projects', task.project_id]" class="btn btn-sm btn-outline-secondary">
+                      Open Board
+                    </a>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="5" class="oho-empty-state">
+                    <i class="bi bi-check2-all"></i>
+                    No open tasks assigned to you right now.
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- My Assigned Tasks: Mobile Card List -->
+      <div class="d-md-none">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h6 class="fw-bold mb-0">My Assigned Tasks</h6>
+          <a routerLink="/projects" class="small text-decoration-none">All Boards &rarr;</a>
+        </div>
+
+        <div class="oho-mobile-list">
+          @for (task of summary.my_tasks; track task.id) {
+            <div class="oho-mobile-item">
+              <div class="d-flex align-items-center justify-content-between mb-1">
+                <span class="badge text-bg-light border text-dark">{{ task.key }}</span>
+                <span class="badge" [class]="task.priority | priorityBadge">
+                  {{ task.priority | uppercase }}
+                </span>
+              </div>
+              <div class="fw-semibold small mb-2">{{ task.title }}</div>
+              <div class="d-flex align-items-center justify-content-between">
+                <span class="small text-muted">
+                  <i class="bi bi-calendar-event me-1"></i>
+                  {{ task.due_date ? (task.due_date | date: 'mediumDate') : 'No due date' }}
+                </span>
+                <a [routerLink]="['/projects', task.project_id]" class="btn btn-outline-primary btn-sm">
+                  Open Board
+                </a>
+              </div>
+            </div>
+          } @empty {
+            <div class="oho-card oho-empty-state">
+              <i class="bi bi-check2-all"></i>
+              No open tasks assigned to you right now.
             </div>
           }
         </div>
       </div>
     </div>
 
-    <div class="col-6 col-xl-3">
-      <div class="oho-card kpi-card h-100">
-        <div class="kpi-card__icon kpi-card__icon--green"><i class="bi bi-stopwatch"></i></div>
-        <div>
-          <div class="kpi-card__label">Hours This Week</div>
-          <div class="kpi-card__value text-success">{{ summary.hours_logged_this_week }}h</div>
-        </div>
-      </div>
-    </div>
-
-    <div class="col-6 col-xl-3">
-      <div class="oho-card kpi-card h-100">
-        <div class="kpi-card__icon kpi-card__icon--amber"><i class="bi bi-journal-check"></i></div>
-        <div>
-          <div class="kpi-card__label">Today's Standup</div>
-          @if (summary.today_update_submitted) {
-            <span class="badge text-bg-success mt-1">
-              <i class="bi bi-check-circle me-1"></i>Submitted
-            </span>
-          } @else {
-            <span class="badge text-bg-warning mt-1">
-              <i class="bi bi-clock me-1"></i>Pending
-            </span>
-          }
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Manager Team Overview -->
-  @if (summary.team; as team) {
-    <div class="oho-card team-pulse mb-4">
-      <div class="team-pulse__header">
-        <i class="bi bi-people-fill me-2"></i>Team Pulse (Manager Overview)
-      </div>
-      <div class="row g-3 text-center p-3">
-        <div class="col-6 col-md-3">
-          <div class="team-pulse__stat text-success">{{ team.standups_submitted_today }}</div>
-          <div class="small text-muted">Standups Submitted</div>
-        </div>
-        <div class="col-6 col-md-3">
-          <div class="team-pulse__stat text-warning">{{ team.standups_pending_today }}</div>
-          <div class="small text-muted">Standups Pending</div>
-        </div>
-        <div class="col-6 col-md-3">
-          <div class="team-pulse__stat text-info">{{ team.pending_timesheets_count }}</div>
-          <div class="small text-muted">Timesheets to Review</div>
-        </div>
-        <div class="col-6 col-md-3">
-          <div class="team-pulse__stat">{{ team.total_open_tasks_count }}</div>
-          <div class="small text-muted">Total Open Tasks</div>
-        </div>
-      </div>
-    </div>
-  }
-
-  <!-- My Assigned Tasks: Desktop Table -->
-  <div class="oho-card overflow-hidden d-none d-md-block">
-    <div class="px-3 py-3 bg-white border-bottom fw-semibold d-flex justify-content-between align-items-center">
-      <span>My Assigned Tasks</span>
-      <a routerLink="/projects" class="small text-decoration-none">View All Boards &rarr;</a>
-    </div>
-    <div class="table-responsive">
-      <table class="table table-hover align-middle mb-0">
-        <thead class="table-light small">
-          <tr>
-            <th>Key</th>
-            <th>Title</th>
-            <th>Priority</th>
-            <th>Due Date</th>
-            <th class="text-end">Board</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (task of summary.my_tasks; track task.id) {
-            <tr>
-              <td><span class="badge text-bg-light border text-dark">{{ task.key }}</span></td>
-              <td class="fw-medium">{{ task.title }}</td>
-              <td>
-                <span class="badge" [class]="task.priority | priorityBadge">
-                  {{ task.priority | uppercase }}
-                </span>
-              </td>
-              <td class="small text-muted">
-                {{ task.due_date ? (task.due_date | date: 'mediumDate') : '—' }}
-              </td>
-              <td class="text-end">
-                <a [routerLink]="['/projects', task.project_id]" class="btn btn-sm btn-outline-secondary">
-                  Open Board
-                </a>
-              </td>
-            </tr>
-          } @empty {
-            <tr>
-              <td colspan="5" class="oho-empty-state">
-                <i class="bi bi-check2-all"></i>
-                No open tasks assigned to you right now.
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-  </div>
-
-  <!-- My Assigned Tasks: Mobile Card List -->
-  <div class="d-md-none">
-    <div class="d-flex justify-content-between align-items-center mb-2">
-      <h6 class="fw-bold mb-0">My Assigned Tasks</h6>
-      <a routerLink="/projects" class="small text-decoration-none">All Boards &rarr;</a>
-    </div>
-
-    <div class="oho-mobile-list">
-      @for (task of summary.my_tasks; track task.id) {
-        <div class="oho-mobile-item">
-          <div class="d-flex align-items-center justify-content-between mb-1">
-            <span class="badge text-bg-light border text-dark">{{ task.key }}</span>
-            <span class="badge" [class]="task.priority | priorityBadge">
-              {{ task.priority | uppercase }}
-            </span>
+    <!-- Right Twitter-Style Bidirectional Sticky Rail -->
+    <aside class="dash-rail" appTwitterSticky>
+      @if (summary.team; as team) {
+        <div class="oho-card team-pulse">
+          <div class="team-pulse__header">
+            <i class="bi bi-people-fill me-2"></i>Team Pulse
           </div>
-          <div class="fw-semibold small mb-2">{{ task.title }}</div>
-          <div class="d-flex align-items-center justify-content-between">
-            <span class="small text-muted">
-              <i class="bi bi-calendar-event me-1"></i>
-              {{ task.due_date ? (task.due_date | date: 'mediumDate') : 'No due date' }}
-            </span>
-            <a [routerLink]="['/projects', task.project_id]" class="btn btn-outline-primary btn-sm">
-              Open Board
-            </a>
+          <div class="row g-3 text-center p-3">
+            <div class="col-6">
+              <div class="team-pulse__stat text-success">{{ team.standups_submitted_today }}</div>
+              <div class="small text-muted">Standups In</div>
+            </div>
+            <div class="col-6">
+              <div class="team-pulse__stat text-warning">{{ team.standups_pending_today }}</div>
+              <div class="small text-muted">Pending</div>
+            </div>
+            <div class="col-6">
+              <div class="team-pulse__stat text-info">{{ team.pending_timesheets_count }}</div>
+              <div class="small text-muted">Sheets to Review</div>
+            </div>
+            <div class="col-6">
+              <div class="team-pulse__stat">{{ team.total_open_tasks_count }}</div>
+              <div class="small text-muted">Open Tasks</div>
+            </div>
           </div>
-        </div>
-      } @empty {
-        <div class="oho-card oho-empty-state">
-          <i class="bi bi-check2-all"></i>
-          No open tasks assigned to you right now.
         </div>
       }
-    </div>
+
+      <!-- Standup Action Card -->
+      <div class="oho-card p-3">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+          <span class="fw-bold small text-uppercase text-muted">Daily Check-In</span>
+          @if (summary.today_update_submitted) {
+            <span class="badge text-bg-success">Done</span>
+          } @else {
+            <span class="badge text-bg-warning">Action Needed</span>
+          }
+        </div>
+        <p class="small text-muted mb-3">
+          {{ summary.today_update_submitted
+            ? 'Your standup is logged for today. Review team blockers or update your notes.'
+            : 'Share what you completed yesterday, today’s plan, and any blockers.' }}
+        </p>
+        <a routerLink="/daily-updates" class="btn btn-outline-primary btn-sm w-100">
+          <i class="bi bi-journal-text me-1"></i>Open Daily Updates
+        </a>
+      </div>
+
+      <!-- Quick Workspace Links -->
+      <div class="oho-card p-3">
+        <div class="fw-bold small text-uppercase text-muted mb-2">Quick Navigation</div>
+        <div class="rail-links">
+          <a routerLink="/projects" class="rail-link">
+            <i class="bi bi-kanban text-primary"></i>
+            <span>Projects & Kanban Board</span>
+            <i class="bi bi-chevron-right ms-auto text-muted small"></i>
+          </a>
+          <a routerLink="/timesheets" class="rail-link">
+            <i class="bi bi-clock-history text-success"></i>
+            <span>Weekly Timesheets</span>
+            <i class="bi bi-chevron-right ms-auto text-muted small"></i>
+          </a>
+          <a *appHasPermission="'users.manage'" routerLink="/users" class="rail-link">
+            <i class="bi bi-people text-info"></i>
+            <span>Users & Onboarding</span>
+            <i class="bi bi-chevron-right ms-auto text-muted small"></i>
+          </a>
+          <a *appHasPermission="'permissions.manage'" routerLink="/permissions" class="rail-link">
+            <i class="bi bi-shield-check text-warning"></i>
+            <span>Role Permissions</span>
+            <i class="bi bi-chevron-right ms-auto text-muted small"></i>
+          </a>
+        </div>
+      </div>
+
+      <!-- Active Workspace Card -->
+      @if (authService.currentUser(); as user) {
+        <div class="oho-card p-3 bg-light">
+          <div class="d-flex align-items-center justify-content-between mb-1">
+            <span class="fw-semibold small">{{ user.name }}</span>
+            <span class="badge rounded-pill text-bg-primary">
+              {{ (user.role_name || user.role) | titlecase }}
+            </span>
+          </div>
+          <div class="small text-muted">{{ user.email }}</div>
+        </div>
+      }
+    </aside>
   </div>
 }

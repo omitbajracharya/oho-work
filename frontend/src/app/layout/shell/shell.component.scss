@@ -3,6 +3,7 @@
 
 .shell {
   display: flex;
+  align-items: flex-start;
   min-height: 100dvh;
 
   &__backdrop {
@@ -17,6 +18,7 @@
     flex-shrink: 0;
     position: sticky;
     top: 0;
+    align-self: flex-start;
     height: 100dvh;
     overflow-y: auto;
     background-color: $sidebar-bg;
@@ -167,10 +169,11 @@
   &__topbar {
     position: sticky;
     top: 0;
-    z-index: $z-header;
+    z-index: 1020;
     height: 58px;
-    background-color: rgba(255, 255, 255, 0.96);
-    backdrop-filter: blur(8px);
+    background-color: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     border-bottom: 1px solid $border-subtle;
     padding: 0 1.5rem;
     display: flex;
@@ -187,7 +190,6 @@
   &__content {
     flex: 1;
     padding: 1.5rem;
-    @include custom-scrollbar();
 
     @media (max-width: 575.98px) {
       padding: 0.9rem 0.85rem 1.5rem;

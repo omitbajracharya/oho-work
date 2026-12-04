@@ -1,15 +1,25 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { DatePipe, UpperCasePipe } from '@angular/common';
+import { DatePipe, TitleCasePipe, UpperCasePipe } from '@angular/common';
 import { DashboardService } from '../../core/services/dashboard.service';
 import { AuthService } from '../../core/services/auth.service';
-import { PriorityBadgePipe } from '../../shared/pipes/priority-badge.pipe';
 import { DashboardSummary } from '../../core/models/api.models';
+import { PriorityBadgePipe } from '../../shared/pipes/priority-badge.pipe';
+import { HasPermissionDirective } from '../../shared/directives/has-permission.directive';
+import { TwitterStickyDirective } from '../../shared/directives/twitter-sticky.directive';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [RouterLink, DatePipe, UpperCasePipe, PriorityBadgePipe],
+  imports: [
+    RouterLink,
+    DatePipe,
+    TitleCasePipe,
+    UpperCasePipe,
+    PriorityBadgePipe,
+    HasPermissionDirective,
+    TwitterStickyDirective
+  ],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
