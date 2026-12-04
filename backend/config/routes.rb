@@ -2,16 +2,15 @@ Rails.application.routes.draw do
   get "up" => "rails/health#show", as: :rails_health_check
   root to: proc { [200, { "Content-Type" => "application/json" }, ['{"status":"ok","service":"oho-work-api"}']] }
 
-  
   mount Rswag::Ui::Engine => "/api-docs"
   mount Rswag::Api::Engine => "/api-docs"
 
   namespace :api do
     namespace :v1 do
-      post "auth/login", to: "auth#login"
+      post "auth/login",   to: "auth#login"
       post "auth/refresh", to: "auth#refresh"
-      post "auth/logout", to: "auth#logout"
-      get  "auth/me", to: "auth#me"
+      post "auth/logout",  to: "auth#logout"
+      get  "auth/me",      to: "auth#me"
 
       get "dashboard", to: "dashboard#show"
 
@@ -23,23 +22,25 @@ Rails.application.routes.draw do
 
       resources :projects, only: %i[index show create update] do
         member do
-          patch :archive
+          patch  :archive
+          post   "members",          to: "projects#add_member"
+          delete "members/:user_id", to: "projects#remove_member"
         end
-        get "board", to: "boards#show"
-        resources :members, controller: "project_members", only: %i[create destroy]
-        resources :tasks, only: %i[create]
+        get  "board", to: "tasks#board"
+        post "tasks", to: "tasks#create"
       end
 
       resources :tasks, only: %i[show update destroy] do
         member do
           patch :move
         end
-        resources :subtasks, only: %i[create]
-        resources :comments, controller: "task_comments", only: %i[create]
+        resources :subtasks,  only: %i[create]
+        resources :comments,  only: %i[create]
         resources :time_logs, only: %i[create]
       end
 
       resources :subtasks, only: %i[update destroy]
+
       resources :daily_updates, only: %i[index create update] do
         collection do
           get :pending
