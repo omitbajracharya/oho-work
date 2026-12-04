@@ -2,37 +2,93 @@
   <div class="text-center py-5">
     <div class="spinner-border text-primary"></div>
   </div>
+} @else if (loadError() && !project()) {
+  <div class="oho-card oho-empty-state py-5">
+    <i class="bi bi-cloud-slash text-danger"></i>
+    <div class="fw-semibold mb-1">Could not load this Kanban board</div>
+    <p class="small text-muted mb-3">Please check your connection or retry fetching the board.</p>
+    <button type="button" class="btn btn-primary btn-sm" (click)="loading.set(true); loadBoard()">
+      <i class="bi bi-arrow-clockwise me-1"></i>Retry
+    </button>
+  </div>
 } @else if (project(); as proj) {
-  <!-- Board Header -->
-  <div class="oho-page-header mb-3">
-    <div class="d-flex align-items-center gap-2">
-      <a routerLink="/projects" class="btn btn-outline-secondary btn-sm" title="Back to Projects">
+  <!-- Polished Board Header -->
+  <header class="oho-card board-hero mb-3">
+    <div class="board-hero__left">
+      <a routerLink="/projects" class="board-hero__back" title="Back to Projects" aria-label="Back to Projects">
         <i class="bi bi-arrow-left"></i>
       </a>
-      <span class="badge text-bg-primary fs-6">{{ proj.key }}</span>
-      <h1 class="oho-page-header__title">{{ proj.name }}</h1>
+
+      <div class="board-hero__identity">
+        <div class="board-hero__title-row">
+          <span class="board-hero__key">{{ proj.key }}</span>
+          <h1 class="board-hero__title">{{ proj.name }}</h1>
+          @if (proj.archived) {
+            <span class="badge text-bg-warning-subtle text-warning-emphasis border border-warning-subtle">
+              Archived
+            </span>
+          }
+        </div>
+        <p class="board-hero__subtitle">
+          {{ proj.description || 'Kanban workspace and sprint task tracking.' }}
+        </p>
+      </div>
     </div>
 
-    <div class="d-flex flex-wrap align-items-center gap-2">
-      <button
-        *appHasPermission="'projects.members'"
-        type="button"
-        class="btn btn-outline-secondary btn-sm"
-        (click)="openMembersModal()"
-      >
-        <i class="bi bi-people me-1"></i>Members ({{ members().length }})
-      </button>
+    <div class="board-hero__right">
+      <!-- Live Task Count Pill -->
+      <span class="board-hero__stat" title="Total tasks on this board">
+        <i class="bi bi-kanban"></i>
+        @if (hasActiveFilters()) {
+          <span>{{ visibleTasksCount() }} / {{ totalTasksCount() }} shown</span>
+        } @else {
+          <span>{{ totalTasksCount() }} {{ totalTasksCount() === 1 ? 'task' : 'tasks' }}</span>
+        }
+      </span>
 
-      <button
-        *appHasPermission="'tasks.create'"
-        type="button"
-        class="btn btn-primary btn-sm"
-        (click)="openCreateTaskModal()"
-      >
-        <i class="bi bi-plus-lg me-1"></i>New Task
-      </button>
+      <!-- Clickable Team Avatar Stack (filters board by member) -->
+      @if (members().length > 0) {
+        <div class="avatar-stack" role="group" aria-label="Filter by team member">
+          @for (m of visibleMembers(); track m.id) {
+            <button
+              type="button"
+              class="avatar-stack__item"
+              [class.avatar-stack__item--active]="assigneeFilter() === m.id.toString()"
+              [title]="'Filter by ' + m.name"
+              (click)="toggleMemberFilter(m.id)"
+            >
+              {{ m.name | initials }}
+            </button>
+          }
+          @if (overflowMembersCount() > 0) {
+            <span class="avatar-stack__more" [title]="members().length + ' team members'">
+              +{{ overflowMembersCount() }}
+            </span>
+          }
+        </div>
+      }
+
+      <div class="board-hero__actions">
+        <button
+          *appHasPermission="'projects.members'"
+          type="button"
+          class="btn btn-outline-secondary btn-sm"
+          (click)="openMembersModal()"
+        >
+          <i class="bi bi-people me-1"></i>Members
+        </button>
+
+        <button
+          *appHasPermission="'tasks.create'"
+          type="button"
+          class="btn btn-primary btn-sm"
+          (click)="openCreateTaskModal()"
+        >
+          <i class="bi bi-plus-lg me-1"></i>New Task
+        </button>
+      </div>
     </div>
-  </div>
+  </header>
 
   <!-- Instant Signal Filter Bar -->
   <div class="oho-card board-filter-bar mb-3">
@@ -41,11 +97,32 @@
       <input
         type="text"
         class="form-control border-start-0"
+        [class.border-end-0]="searchQuery().length > 0"
         placeholder="Search key or title..."
         [value]="searchQuery()"
         (input)="searchQuery.set($any($event.target).value)"
       />
+      @if (searchQuery().length > 0) {
+        <button
+          type="button"
+          class="btn btn-outline-secondary border-start-0 bg-white text-muted"
+          title="Clear search"
+          (click)="searchQuery.set('')"
+        >
+          <i class="bi bi-x"></i>
+        </button>
+      }
     </div>
+
+    <button
+      type="button"
+      class="btn btn-sm board-filter-bar__pill"
+      [class.btn-primary]="assigneeFilter() === 'mine'"
+      [class.btn-outline-secondary]="assigneeFilter() !== 'mine'"
+      (click)="toggleMyTasksFilter()"
+    >
+      <i class="bi bi-person-check me-1"></i>My Tasks
+    </button>
 
     <select
       class="form-select form-select-sm board-filter-bar__select"
@@ -73,11 +150,11 @@
     </select>
 
     @if (hasActiveFilters()) {
-      <button type="button" class="btn btn-outline-secondary btn-sm" (click)="clearFilters()">
-        <i class="bi bi-x-circle me-1"></i>Clear Filters
+      <button type="button" class="btn btn-light border btn-sm" (click)="clearFilters()">
+        <i class="bi bi-x-circle me-1"></i>Reset
       </button>
-      <span class="small text-muted ms-auto">
-        <i class="bi bi-info-circle me-1"></i>Drag-and-drop paused while filtered
+      <span class="board-filter-bar__notice ms-auto">
+        <i class="bi bi-lock me-1"></i>Drag-and-drop paused while filtered
       </span>
     }
   </div>
@@ -274,7 +351,7 @@
                   <span class="oho-avatar">{{ m.name | initials }}</span>
                   <div>
                     <div class="fw-semibold small">{{ m.name }}</div>
-                    <div class="text-muted" style="font-size: 0.75rem;">{{ m.email }} · {{ m.role }}</div>
+                    <div class="text-muted" style="font-size: 0.75rem;">{{ m.email }} Â· {{ m.role }}</div>
                   </div>
                 </div>
                 <button type="button" class="btn btn-outline-danger btn-sm" (click)="removeProjectMember(m.id)">

@@ -58,6 +58,7 @@ export class ProjectBoardComponent implements OnInit {
   readonly id = input.required<string>();
 
   readonly loading = signal(true);
+  readonly loadError = signal(false);
   readonly project = signal(null as Project | null);
   readonly columns = signal([] as WorkflowColumn[]);
   readonly members = signal([] as User[]);
@@ -78,6 +79,9 @@ export class ProjectBoardComponent implements OnInit {
       this.assigneeFilter() !== 'all' ||
       this.priorityFilter() !== 'all'
   );
+
+  readonly visibleMembers = computed(() => this.members().slice(0, 4));
+  readonly overflowMembersCount = computed(() => Math.max(0, this.members().length - 4));
 
   readonly filteredColumns = computed(() => {
     const query = this.searchQuery().trim().toLowerCase();
@@ -119,6 +123,14 @@ export class ProjectBoardComponent implements OnInit {
     });
   });
 
+  readonly totalTasksCount = computed(() =>
+    this.columns().reduce((sum, col) => sum + (col.tasks?.length ?? 0), 0)
+  );
+
+  readonly visibleTasksCount = computed(() =>
+    this.filteredColumns().reduce((sum, entry) => sum + entry.visibleTasks.length, 0)
+  );
+
   readonly availableUsers = computed(() => {
     const memberIds = new Set(this.members().map((m) => m.id));
     return this.allUsers().filter((u) => !memberIds.has(u.id));
@@ -144,6 +156,15 @@ export class ProjectBoardComponent implements OnInit {
     this.priorityFilter.set('all');
   }
 
+  toggleMyTasksFilter(): void {
+    this.assigneeFilter.set(this.assigneeFilter() === 'mine' ? 'all' : 'mine');
+  }
+
+  toggleMemberFilter(memberId: number): void {
+    const target = memberId.toString();
+    this.assigneeFilter.set(this.assigneeFilter() === target ? 'all' : target);
+  }
+
   isWipExceeded(col: WorkflowColumn, count: number): boolean {
     return !!col.wip_limit && count > col.wip_limit;
   }
@@ -157,6 +178,7 @@ export class ProjectBoardComponent implements OnInit {
 
   loadBoard(): void {
     const projectId = Number(this.id());
+    this.loadError.set(false);
     this.taskService.getBoard(projectId).subscribe({
       next: (res) => {
         this.project.set(res.project);
@@ -168,7 +190,11 @@ export class ProjectBoardComponent implements OnInit {
         );
         this.loading.set(false);
       },
-      error: () => this.loading.set(false)
+      error: () => {
+        this.loading.set(false);
+        this.loadError.set(true);
+        this.toast.error('Unable to load Kanban board. Please try again.');
+      }
     });
   }
 
@@ -196,7 +222,9 @@ export class ProjectBoardComponent implements OnInit {
     const movedTask = event.previousContainer.data[event.previousIndex];
     if (!movedTask) return;
 
-    if (event.previousContainer === event.container) {
+    const changedColumn = event.previousContainer !== event.container;
+
+    if (!changedColumn) {
       moveItemInArray(event.container.data, event.previousIndex, event.currentIndex);
     } else {
       transferArrayItem(
@@ -211,6 +239,11 @@ export class ProjectBoardComponent implements OnInit {
     this.columns.update((cols) => [...cols]);
 
     this.taskService.moveTask(movedTask.id, targetColumn.id, event.currentIndex).subscribe({
+      next: () => {
+        if (changedColumn) {
+          this.toast.success(`Moved ${movedTask.key} to ${targetColumn.name}.`);
+        }
+      },
       error: (err: HttpErrorResponse) => {
         const body = err.error as ApiErrorBody | undefined;
         this.toast.error(body?.error?.message || 'Could not move task.');
@@ -259,7 +292,10 @@ export class ProjectBoardComponent implements OnInit {
           this.toast.success(`Task ${created.key} created.`);
           this.loadBoard();
         },
-        error: () => this.savingTask.set(false)
+        error: () => {
+          this.savingTask.set(false);
+          this.toast.error('Failed to create task.');
+        }
       });
   }
 
