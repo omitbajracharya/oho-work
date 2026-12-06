@@ -24,4 +24,4 @@ services:
       - key: JWT_SECRET_KEY
         generateValue: true
       - key: FRONTEND_URL
-        value: http://localhost:4200
+        value: https://oho-work.netlify.app
