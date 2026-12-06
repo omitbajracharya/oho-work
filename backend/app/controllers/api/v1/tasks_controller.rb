@@ -52,18 +52,43 @@ module Api
           )
         end
 
+        RealtimeBroadcaster.board_event(@project, event: "task_created", task_id: task.id, actor: current_user)
+        if task.assignee.present? && task.assignee.id != current_user.id
+          RealtimeBroadcaster.notify_user(
+            task.assignee,
+            title: "New Task Assigned (#{task.key})",
+            message: "#{current_user.name} assigned \"#{task.title}\" to you.",
+            category: "task"
+          )
+        end
+
         render json: { task: TaskBlueprint.render_as_hash(task, view: :detailed) }, status: :created
       end
 
       def update
         authorize @task
+        previous_assignee_id = @task.assignee_id
         @task.update!(task_params)
+
+        RealtimeBroadcaster.board_event(@task.project, event: "task_updated", task_id: @task.id, actor: current_user)
+        if @task.assignee.present? && @task.assignee_id != previous_assignee_id && @task.assignee_id != current_user.id
+          RealtimeBroadcaster.notify_user(
+            @task.assignee,
+            title: "Task Assigned (#{@task.key})",
+            message: "#{current_user.name} assigned \"#{@task.title}\" to you.",
+            category: "task"
+          )
+        end
+
         render json: { task: TaskBlueprint.render_as_hash(@task, view: :detailed) }, status: :ok
       end
 
       def destroy
         authorize @task
+        project = @task.project
+        task_id = @task.id
         @task.destroy!
+        RealtimeBroadcaster.board_event(project, event: "task_deleted", task_id: task_id, actor: current_user)
         head :no_content
       end
 
@@ -92,7 +117,18 @@ module Api
           end
         end
 
-        render json: { task: TaskBlueprint.render_as_hash(@task.reload) }, status: :ok
+        @task.reload
+        RealtimeBroadcaster.board_event(@task.project, event: "task_moved", task_id: @task.id, actor: current_user)
+        if old_column.id != target_column.id && @task.assignee.present? && @task.assignee_id != current_user.id
+          RealtimeBroadcaster.notify_user(
+            @task.assignee,
+            title: "Task Moved (#{@task.key})",
+            message: "#{current_user.name} moved \"#{@task.title}\" to #{target_column.name}.",
+            category: "task"
+          )
+        end
+
+        render json: { task: TaskBlueprint.render_as_hash(@task) }, status: :ok
       end
 
       private

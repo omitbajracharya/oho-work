@@ -204,6 +204,27 @@
                       <option [ngValue]="m.id">{{ m.name }}</option>
                     }
                   </select>
+
+                  @if (canEditTask() && authService.hasPermission('projects.members') && availableUsers().length > 0) {
+                    <div class="mt-2 pt-2 border-top">
+                      <label class="form-label small text-muted mb-1">Add &amp; Assign Member</label>
+                      <div class="input-group input-group-sm">
+                        <select class="form-select form-select-sm" #detailModalUserSelect>
+                          @for (u of availableUsers(); track u.id) {
+                            <option [value]="u.id">{{ u.name }}</option>
+                          }
+                        </select>
+                        <button
+                          type="button"
+                          class="btn btn-outline-primary btn-sm"
+                          [disabled]="addingMemberInline()"
+                          (click)="addAndAssignMember(+detailModalUserSelect.value)"
+                        >
+                          Add
+                        </button>
+                      </div>
+                    </div>
+                  }
                 </div>
 
                 <div class="row g-2">
@@ -284,7 +305,7 @@
                     <div class="small border-bottom pb-2">
                       <div class="d-flex justify-content-between fw-semibold">
                         <span>{{ log.user?.name || 'Member' }}</span>
-                        <span class="text-success">{{ log.hours }}h · {{ log.logged_on }}</span>
+                        <span class="text-success">{{ log.hours }}h Â· {{ log.logged_on }}</span>
                       </div>
                       @if (log.note) {
                         <div class="text-muted mt-1">{{ log.note }}</div>

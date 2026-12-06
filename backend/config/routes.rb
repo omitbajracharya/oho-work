@@ -11,6 +11,7 @@ Rails.application.routes.draw do
       post "auth/refresh", to: "auth#refresh"
       post "auth/logout",  to: "auth#logout"
       get  "auth/me",      to: "auth#me"
+      post "auth/change_password", to: "auth#change_password"
 
       get "dashboard", to: "dashboard#show"
 

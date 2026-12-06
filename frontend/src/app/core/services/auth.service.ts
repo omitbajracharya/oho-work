@@ -75,6 +75,14 @@ export class AuthService {
     });
   }
 
+    changePassword(payload: {
+    current_password: string;
+    new_password: string;
+    new_password_confirmation: string;
+  }): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`${this.apiUrl}/auth/change_password`, payload);
+  }
+
   clearSession(): void {
     localStorage.removeItem(ACCESS_KEY);
     localStorage.removeItem(REFRESH_KEY);

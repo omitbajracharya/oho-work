@@ -17,6 +17,7 @@ module Api
         update = current_user.daily_updates.new(daily_update_params)
         update.date ||= Date.current
         update.save!
+        RealtimeBroadcaster.notify_managers(title: "Daily Standup Submitted", message: "#{current_user.name} posted today's daily update.", category: "standup")
 
         render json: { daily_update: DailyUpdateBlueprint.render_as_hash(update) }, status: :created
       end

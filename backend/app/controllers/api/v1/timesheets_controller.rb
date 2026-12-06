@@ -38,6 +38,7 @@ module Api
         end
 
         @timesheet.update!(status: :submitted, review_note: nil, reviewer: nil)
+        RealtimeBroadcaster.notify_managers(title: "Timesheet Submitted", message: "#{@timesheet.user.name} submitted timesheet for week #{@timesheet.week_start_date}.", category: "timesheet")
         render json: { timesheet: TimesheetBlueprint.render_as_hash(@timesheet, view: :detailed) }, status: :ok
       end
 

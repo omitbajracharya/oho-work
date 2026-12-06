@@ -83,16 +83,24 @@
           <span>Users & Onboarding</span>
         </a>
 
-        <a
-          *appHasPermission="'permissions.manage'"
-          routerLink="/permissions"
-          routerLinkActive="shell__nav-link--active"
-          class="shell__nav-link"
-          (click)="closeAllMenus()"
-        >
-          <i class="bi bi-shield-check"></i>
-          <span>Role Permissions</span>
-        </a>
+                        <a
+                  *appHasPermission="'permissions.manage'"
+                  routerLink="/permissions"
+                  class="topbar-dropdown__item"
+                  (click)="closeAllMenus()"
+                >
+                  <i class="bi bi-shield-check"></i>
+                  <span>Role Permissions</span>
+                </a>
+
+                <button
+                  type="button"
+                  class="topbar-dropdown__item"
+                  (click)="openChangePasswordModal()"
+                >
+                  <i class="bi bi-key"></i>
+                  <span>Change Password</span>
+                </button>
       </ng-container>
     </nav>
 
@@ -180,6 +188,46 @@
 
         <span class="topbar-divider d-none d-sm-inline-block"></span>
 
+                <!-- Real-Time Notifications Bell -->
+        <div class="position-relative" (click)="$event.stopPropagation()">
+          <button
+            type="button"
+            class="btn btn-outline-secondary btn-sm position-relative"
+            aria-label="Notifications"
+            (click)="toggleNotifMenu($event)"
+          >
+            <i class="bi bi-bell"></i>
+            @if (realtime.unreadCount() > 0) {
+              <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill text-bg-danger" style="font-size: 0.65rem;">
+                {{ realtime.unreadCount() }}
+              </span>
+            }
+          </button>
+
+          @if (notifMenuOpen()) {
+            <div class="topbar-dropdown" style="width: 320px; max-height: 380px; overflow-y: auto;">
+              <div class="topbar-dropdown__header d-flex justify-content-between align-items-center">
+                <span>Notifications</span>
+                @if (realtime.notifications().length > 0) {
+                  <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" (click)="realtime.clearNotifications()">
+                    Clear
+                  </button>
+                }
+              </div>
+              @for (n of realtime.notifications(); track n.id) {
+                <div class="px-3 py-2 border-bottom small">
+                  <div class="fw-semibold text-dark">{{ n.title }}</div>
+                  <div class="text-muted">{{ n.message }}</div>
+                </div>
+              } @empty {
+                <div class="px-3 py-4 text-center text-muted small">
+                  No real-time notifications yet.
+                </div>
+              }
+            </div>
+          }
+        </div>
+
         <!-- User Account Dropdown -->
         @if (authService.currentUser(); as user) {
           <div class="position-relative" (click)="$event.stopPropagation()">
@@ -212,7 +260,7 @@
                   <i class="bi bi-clock-history"></i>
                   <span>My Timesheets</span>
                 </a>
-                <a
+                                <a
                   *appHasPermission="'permissions.manage'"
                   routerLink="/permissions"
                   class="topbar-dropdown__item"
@@ -221,6 +269,15 @@
                   <i class="bi bi-shield-check"></i>
                   <span>Role Permissions</span>
                 </a>
+
+                <button
+                  type="button"
+                  class="topbar-dropdown__item"
+                  (click)="openChangePasswordModal()"
+                >
+                  <i class="bi bi-key"></i>
+                  <span>Change Password</span>
+                </button>
 
                 <div class="topbar-dropdown__divider"></div>
 
@@ -244,3 +301,67 @@
     </main>
   </div>
 </div>
+
+<!-- Change Password Modal -->
+@if (passwordModalOpen()) {
+  <div class="modal d-block oho-modal-backdrop" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold">Change Password</h5>
+          <button type="button" class="btn-close" (click)="passwordModalOpen.set(false)"></button>
+        </div>
+        <form [formGroup]="passwordForm" (ngSubmit)="submitChangePassword()">
+          <div class="modal-body">
+            @if (passwordError()) {
+              <div class="px-3 py-2 mb-3 rounded-3 border border-danger-subtle bg-danger-subtle text-danger-emphasis small d-flex align-items-center gap-2" role="alert">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+                <span>{{ passwordError() }}</span>
+              </div>
+            }
+
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Current Password *</label>
+              <input
+                type="password"
+                class="form-control"
+                formControlName="current_password"
+                autocomplete="current-password"
+              />
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">New Password * (min 8 characters)</label>
+              <input
+                type="password"
+                class="form-control"
+                formControlName="new_password"
+                autocomplete="new-password"
+              />
+            </div>
+
+            <div class="mb-0">
+              <label class="form-label small fw-semibold">Confirm New Password *</label>
+              <input
+                type="password"
+                class="form-control"
+                formControlName="new_password_confirmation"
+                autocomplete="new-password"
+              />
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-light" (click)="passwordModalOpen.set(false)">Cancel</button>
+            <button type="submit" class="btn btn-primary" [disabled]="changingPassword()">
+              @if (changingPassword()) {
+                <span class="spinner-border spinner-border-sm me-1"></span>Updating...
+              } @else {
+                Update Password
+              }
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+}

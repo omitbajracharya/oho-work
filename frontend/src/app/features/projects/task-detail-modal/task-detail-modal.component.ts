@@ -2,8 +2,10 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, ou
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { TaskService } from '../../../core/services/task.service';
+import { ProjectService } from '../../../core/services/project.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { ToastService } from '../../../core/services/toast.service';
+import { ConfirmDialogService } from '../../../core/services/confirm-dialog.service';
 import { HasPermissionDirective } from '../../../shared/directives/has-permission.directive';
 import { InitialsPipe } from '../../../shared/pipes/initials.pipe';
 import { Subtask, Task, TaskPriority, User, WorkflowColumn } from '../../../core/models/api.models';
@@ -18,25 +20,34 @@ import { Subtask, Task, TaskPriority, User, WorkflowColumn } from '../../../core
 })
 export class TaskDetailModalComponent implements OnInit {
   private readonly taskService = inject(TaskService);
+  private readonly projectService = inject(ProjectService);
   readonly authService = inject(AuthService);
   private readonly toast = inject(ToastService);
+  private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly fb = inject(FormBuilder);
 
   readonly taskId = input.required<number>();
   readonly taskKey = input.required<string>();
   readonly columns = input.required<WorkflowColumn[]>();
   readonly members = input.required<User[]>();
+  readonly allUsers = input<User[]>([]);
 
   readonly closed = output<void>();
   readonly taskChanged = output<void>();
 
   readonly loading = signal(true);
   readonly savingDetails = signal(false);
+  readonly addingMemberInline = signal(false);
   readonly task = signal(null as Task | null);
 
   readonly completedSubtaskCount = computed(() => {
     const t = this.task();
     return t ? t.subtasks.filter((s) => s.completed).length : 0;
+  });
+
+  readonly availableUsers = computed(() => {
+    const memberIds = new Set(this.members().map((m) => m.id));
+    return this.allUsers().filter((u) => !memberIds.has(u.id));
   });
 
   readonly editForm = this.fb.group({
@@ -92,6 +103,26 @@ export class TaskDetailModalComponent implements OnInit {
     });
   }
 
+  addAndAssignMember(userId: number): void {
+    const t = this.task();
+    if (!t || !userId || !this.canEditTask()) return;
+
+    this.addingMemberInline.set(true);
+    this.projectService.addMember(t.project_id, userId).subscribe({
+      next: () => {
+        this.editForm.patchValue({ assignee_id: userId });
+        this.addingMemberInline.set(false);
+        this.toast.success('Member added to project.');
+        this.taskChanged.emit();
+        this.saveTaskDetails();
+      },
+      error: () => {
+        this.addingMemberInline.set(false);
+        this.toast.error('Could not add member to project.');
+      }
+    });
+  }
+
   saveTaskDetails(): void {
     if (!this.canEditTask() || this.editForm.invalid) return;
     const t = this.task();
@@ -119,9 +150,17 @@ export class TaskDetailModalComponent implements OnInit {
       });
   }
 
-  deleteCurrentTask(): void {
+  async deleteCurrentTask(): Promise<void> {
     const t = this.task();
-    if (!t || !confirm(`Delete task ${t.key}?`)) return;
+    if (!t) return;
+
+    const ok = await this.confirmDialog.confirm({
+      title: `Delete Task ${t.key}`,
+      message: `Permanently delete "${t.title}" (${t.key})? This action cannot be undone.`,
+      confirmLabel: 'Delete Task',
+      variant: 'danger'
+    });
+    if (!ok) return;
 
     this.taskService.deleteTask(t.id).subscribe({
       next: () => {

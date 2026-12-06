@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DatePipe, UpperCasePipe } from '@angular/common';
@@ -11,10 +11,12 @@ import {
   transferArrayItem
 } from '@angular/cdk/drag-drop';
 import { HttpErrorResponse } from '@angular/common/http';
+import { Subscription } from 'rxjs';
 import { ProjectService } from '../../../core/services/project.service';
 import { TaskService } from '../../../core/services/task.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { ToastService } from '../../../core/services/toast.service';
+import { RealtimeService } from '../../../core/services/realtime.service';
 import { HasPermissionDirective } from '../../../shared/directives/has-permission.directive';
 import { InitialsPipe } from '../../../shared/pipes/initials.pipe';
 import { PriorityBadgePipe } from '../../../shared/pipes/priority-badge.pipe';
@@ -48,12 +50,15 @@ import {
   styleUrl: './project-board.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class ProjectBoardComponent implements OnInit {
+export class ProjectBoardComponent implements OnInit, OnDestroy {
   private readonly projectService = inject(ProjectService);
   private readonly taskService = inject(TaskService);
   readonly authService = inject(AuthService);
   private readonly toast = inject(ToastService);
+  private readonly realtime = inject(RealtimeService);
   private readonly fb = inject(FormBuilder);
+
+  private boardEventSub?: Subscription;
 
   readonly id = input.required<string>();
 
@@ -65,11 +70,12 @@ export class ProjectBoardComponent implements OnInit {
   readonly allUsers = signal([] as User[]);
 
   readonly searchQuery = signal('');
-  readonly assigneeFilter = signal('all');
+  readonly assigneeFilter = signal(this.defaultAssigneeFilter());
   readonly priorityFilter = signal('all');
 
   readonly showTaskModal = signal(false);
   readonly savingTask = signal(false);
+  readonly addingMemberInline = signal(false);
   readonly showMembersModal = signal(false);
   readonly selectedTask = signal(null as Task | null);
 
@@ -78,6 +84,10 @@ export class ProjectBoardComponent implements OnInit {
       this.searchQuery().trim().length > 0 ||
       this.assigneeFilter() !== 'all' ||
       this.priorityFilter() !== 'all'
+  );
+
+  readonly isDragPausedByFilter = computed(
+    () => this.searchQuery().trim().length > 0 || this.priorityFilter() !== 'all'
   );
 
   readonly visibleMembers = computed(() => this.members().slice(0, 4));
@@ -146,8 +156,46 @@ export class ProjectBoardComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.assigneeFilter.set(this.defaultAssigneeFilter());
     this.loadBoard();
     this.loadProjectDetails();
+    if (this.authService.hasPermission('projects.members')) {
+      this.ensureAllUsersLoaded();
+    }
+
+    const pid = Number(this.id());
+    if (!Number.isNaN(pid) && pid > 0) {
+      this.realtime.watchProject(pid);
+      this.boardEventSub = this.realtime.boardEvents$.subscribe((ev) => {
+        if (ev.project_id === pid) {
+          this.loadBoard();
+        }
+      });
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.boardEventSub?.unsubscribe();
+    const pid = Number(this.id());
+    if (!Number.isNaN(pid) && pid > 0) {
+      this.realtime.unwatchProject(pid);
+    }
+  }
+
+  private defaultAssigneeFilter(): string {
+    const isManagerScope =
+      this.authService.hasPermission('projects.view_all') ||
+      this.authService.hasPermission('tasks.edit_any') ||
+      this.authService.hasPermission('tasks.move_any');
+    return isManagerScope ? 'all' : 'mine';
+  }
+
+  private ensureAllUsersLoaded(): void {
+    if (this.allUsers().length === 0) {
+      this.projectService.listUsers().subscribe({
+        next: (users) => this.allUsers.set(users)
+      });
+    }
   }
 
   clearFilters(): void {
@@ -214,13 +262,13 @@ export class ProjectBoardComponent implements OnInit {
   }
 
   onDrop(event: CdkDragDrop<Task[]>, targetColumn: WorkflowColumn): void {
-    if (this.hasActiveFilters()) return;
+    if (this.isDragPausedByFilter()) return;
     if (event.previousContainer === event.container && event.previousIndex === event.currentIndex) {
       return;
     }
 
     const movedTask = event.previousContainer.data[event.previousIndex];
-    if (!movedTask) return;
+    if (!movedTask || !this.canDragTask(movedTask)) return;
 
     const changedColumn = event.previousContainer !== event.container;
 
@@ -262,7 +310,29 @@ export class ProjectBoardComponent implements OnInit {
       assignee_id: null,
       due_date: ''
     });
+    if (this.authService.hasPermission('projects.members')) {
+      this.ensureAllUsersLoaded();
+    }
     this.showTaskModal.set(true);
+  }
+
+  addAndAssignMember(userId: number): void {
+    const proj = this.project();
+    if (!proj || !userId) return;
+
+    this.addingMemberInline.set(true);
+    this.projectService.addMember(proj.id, userId).subscribe({
+      next: (updated) => {
+        this.members.set(updated.members ?? []);
+        this.taskForm.patchValue({ assignee_id: userId });
+        this.addingMemberInline.set(false);
+        this.toast.success('Member added to project and selected as assignee.');
+      },
+      error: () => {
+        this.addingMemberInline.set(false);
+        this.toast.error('Could not add member to project.');
+      }
+    });
   }
 
   createTask(): void {
@@ -301,11 +371,7 @@ export class ProjectBoardComponent implements OnInit {
 
   openMembersModal(): void {
     this.showMembersModal.set(true);
-    if (this.allUsers().length === 0) {
-      this.projectService.listUsers().subscribe({
-        next: (users) => this.allUsers.set(users)
-      });
-    }
+    this.ensureAllUsersLoaded();
   }
 
   addProjectMember(userId: number): void {
