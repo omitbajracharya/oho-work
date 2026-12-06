@@ -40,6 +40,10 @@ export class ProjectService {
       .pipe(map((res) => res.project));
   }
 
+  delete(id: number): Observable<{ message: string }> {
+    return this.http.delete<{ message: string }>(`${this.apiUrl}/projects/${id}`);
+  }
+
   addMember(projectId: number, userId: number): Observable<Project> {
     return this.http
       .post<{ project: Project }>(`${this.apiUrl}/projects/${projectId}/members`, { user_id: userId })

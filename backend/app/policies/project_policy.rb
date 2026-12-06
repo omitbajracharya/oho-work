@@ -13,6 +13,10 @@ class ProjectPolicy < ApplicationPolicy
       else
         scope.joins(:project_members).where(project_members: { user_id: user.id })
       end
+
+  def destroy?
+    archive?
+  end
     end
   end
 

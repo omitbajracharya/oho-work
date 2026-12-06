@@ -1,7 +1,7 @@
 module Api
   module V1
     class ProjectsController < ApplicationController
-      before_action :set_project, only: %i[show update archive add_member remove_member]
+      before_action :set_project, only: %i[show update archive destroy add_member remove_member]
 
       def index
         projects = policy_scope(Project).includes(:members).order(created_at: :desc)
@@ -37,6 +37,18 @@ module Api
         authorize @project, :archive?
         @project.update!(archived: !@project.archived)
         render json: { project: ProjectBlueprint.render_as_hash(@project) }, status: :ok
+      end
+
+      def destroy
+        authorize @project, :destroy?
+        key = @project.key
+
+        ActiveRecord::Base.transaction do
+          @project.tasks.destroy_all
+          @project.destroy!
+        end
+
+        render json: { message: "Project #{key} deleted permanently." }, status: :ok
       end
 
       def add_member

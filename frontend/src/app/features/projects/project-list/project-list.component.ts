@@ -5,6 +5,7 @@ import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ProjectService } from '../../../core/services/project.service';
 import { ToastService } from '../../../core/services/toast.service';
+import { ConfirmDialogService } from '../../../core/services/confirm-dialog.service';
 import { HasPermissionDirective } from '../../../shared/directives/has-permission.directive';
 import { ApiErrorBody, Project } from '../../../core/models/api.models';
 import { AuthService } from '../../../core/services/auth.service';
@@ -20,6 +21,7 @@ import { AuthService } from '../../../core/services/auth.service';
 export class ProjectListComponent implements OnInit {
   private readonly projectService = inject(ProjectService);
   private readonly toast = inject(ToastService);
+  private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly fb = inject(FormBuilder);
   public readonly authService = inject(AuthService);
 
@@ -97,6 +99,27 @@ export class ProjectListComponent implements OnInit {
       next: (updated) => {
         this.projects.update((list) => list.map((p) => (p.id === updated.id ? updated : p)));
         this.toast.info(`Project ${updated.key} ${updated.archived ? 'archived' : 'restored'}.`);
+      }
+    });
+  }
+
+  async deleteProject(project: Project): Promise<void> {
+    const ok = await this.confirmDialog.confirm({
+      title: `Delete Project ${project.key}`,
+      message: `Permanently delete "${project.name}" along with all its tasks, columns, and members? This action cannot be undone.`,
+      confirmLabel: 'Delete Project',
+      variant: 'danger'
+    });
+    if (!ok) return;
+
+    this.projectService.delete(project.id).subscribe({
+      next: (res) => {
+        this.projects.update((list) => list.filter((p) => p.id !== project.id));
+        this.toast.info(res.message || `Project ${project.key} deleted.`);
+      },
+      error: (err: HttpErrorResponse) => {
+        const body = err.error as ApiErrorBody | undefined;
+        this.toast.error(body?.error?.message || 'Could not delete project.');
       }
     });
   }

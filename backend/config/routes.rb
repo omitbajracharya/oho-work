@@ -20,7 +20,7 @@ Rails.application.routes.draw do
       resources :roles, only: %i[index create destroy]
       resources :users, only: %i[index create update destroy]
 
-      resources :projects, only: %i[index show create update] do
+      resources :projects, only: %i[index show create update destroy] do
         member do
           patch  :archive
           post   "members",          to: "projects#add_member"
