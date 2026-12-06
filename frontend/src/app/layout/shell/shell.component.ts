@@ -51,6 +51,11 @@ export class ShellComponent implements OnInit {
   readonly quickMenuOpen = signal(false);
   readonly userMenuOpen = signal(false);
   readonly notifMenuOpen = signal(false);
+  readonly showNotificationsBell = computed(() => {
+    const u = this.authService.currentUser();
+    if (!u) return false;
+    return u.role !== 'manager' && !this.authService.hasPermission('projects.view_all');
+  });
   readonly passwordModalOpen = signal(false);
   readonly changingPassword = signal(false);
   readonly passwordError = signal<string | null>(null);

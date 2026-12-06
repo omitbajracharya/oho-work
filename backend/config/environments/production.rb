@@ -84,4 +84,9 @@ Rails.application.configure do
   #
   # Skip DNS rebinding protection for the default health check endpoint.
   # config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
+  config.action_cable.allowed_request_origins = [
+    ENV.fetch("FRONTEND_URL", "https://oho-work.netlify.app"),
+    "https://oho-work.netlify.app",
+    %r{\Ahttps?://localhost(:\d+)?\z}
+  ]
 end

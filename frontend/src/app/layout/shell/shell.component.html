@@ -189,6 +189,7 @@
         <span class="topbar-divider d-none d-sm-inline-block"></span>
 
                 <!-- Real-Time Notifications Bell -->
+        @if (showNotificationsBell()) {
         <div class="position-relative" (click)="$event.stopPropagation()">
           <button
             type="button"
@@ -227,6 +228,7 @@
             </div>
           }
         </div>
+        }
 
         <!-- User Account Dropdown -->
         @if (authService.currentUser(); as user) {

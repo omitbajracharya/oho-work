@@ -30,6 +30,8 @@ export class RealtimeService implements OnDestroy {
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private watchedProjectId: number | null = null;
   private manualClose = false;
+  private retryAttempt = 0;
+  private refreshingToken = false;
 
   readonly connected = signal(false);
   readonly notifications = signal<RealtimeNotification[]>([]);
@@ -58,6 +60,7 @@ export class RealtimeService implements OnDestroy {
 
     this.socket.onopen = () => {
       this.connected.set(true);
+      this.retryAttempt = 0;
       this.sendSubscribe({ channel: 'NotificationsChannel' });
       if (this.watchedProjectId !== null) {
         this.sendSubscribe({ channel: 'ProjectBoardChannel', project_id: this.watchedProjectId });
@@ -69,10 +72,25 @@ export class RealtimeService implements OnDestroy {
     };
 
     this.socket.onclose = () => {
+      const wasConnected = this.connected();
       this.connected.set(false);
       this.socket = null;
       if (!this.manualClose) {
-        this.scheduleReconnect();
+        if (!wasConnected && !this.refreshingToken && this.authService.getRefreshToken()) {
+          this.refreshingToken = true;
+          this.authService.refreshTokens().subscribe({
+            next: () => {
+              this.refreshingToken = false;
+              this.scheduleReconnect();
+            },
+            error: () => {
+              this.refreshingToken = false;
+              this.scheduleReconnect();
+            }
+          });
+        } else {
+          this.scheduleReconnect();
+        }
       }
     };
 
@@ -83,6 +101,7 @@ export class RealtimeService implements OnDestroy {
 
   disconnect(): void {
     this.manualClose = true;
+    this.retryAttempt = 0;
     if (this.reconnectTimer) {
       clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;
@@ -180,10 +199,12 @@ export class RealtimeService implements OnDestroy {
 
   private scheduleReconnect(): void {
     if (this.reconnectTimer || !this.authService.getAccessToken()) return;
+    const delayMs = Math.min(30000, 3000 * Math.pow(2, this.retryAttempt));
+    this.retryAttempt += 1;
     this.reconnectTimer = setTimeout(() => {
       this.reconnectTimer = null;
       this.connect();
-    }, 4000);
+    }, delayMs);
   }
 
   ngOnDestroy(): void {
