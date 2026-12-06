@@ -153,11 +153,6 @@
       <button type="button" class="btn btn-light border btn-sm" (click)="clearFilters()">
         <i class="bi bi-x-circle me-1"></i>Reset
       </button>
-      @if (isDragPausedByFilter()) {
-        <span class="board-filter-bar__notice ms-auto">
-          <i class="bi bi-lock me-1"></i>Drag-and-drop paused while filtered
-        </span>
-      }
     }
   </div>
 
@@ -189,15 +184,19 @@
 
         <div
           cdkDropList
-          [cdkDropListData]="entry.column.tasks || []"
+          [cdkDropListData]="entry.visibleTasks"
           (cdkDropListDropped)="onDrop($event, entry.column)"
           class="board-column__dropzone"
         >
           @for (task of entry.visibleTasks; track task.id) {
             <article
               cdkDrag
-              [cdkDragDisabled]="!canDragTask(task) || isDragPausedByFilter()"
-              (click)="selectedTask.set(task)"
+              [cdkDragData]="task"
+              [cdkDragDisabled]="!canDragTask(task)"
+              [cdkDragStartDelay]="{ touch: 150, mouse: 50 }"
+              (cdkDragStarted)="onDragStarted()"
+              (cdkDragEnded)="onDragEnded()"
+              (click)="openTaskCard(task)"
               class="task-card border-start border-3"
               [class]="task.priority | priorityBadge: 'border'"
             >

@@ -59,6 +59,7 @@ export class ProjectBoardComponent implements OnInit, OnDestroy {
   private readonly fb = inject(FormBuilder);
 
   private boardEventSub?: Subscription;
+  private isDragging = false;
 
   readonly id = input.required<string>();
 
@@ -84,10 +85,6 @@ export class ProjectBoardComponent implements OnInit, OnDestroy {
       this.searchQuery().trim().length > 0 ||
       this.assigneeFilter() !== 'all' ||
       this.priorityFilter() !== 'all'
-  );
-
-  readonly isDragPausedByFilter = computed(
-    () => this.searchQuery().trim().length > 0 || this.priorityFilter() !== 'all'
   );
 
   readonly visibleMembers = computed(() => this.members().slice(0, 4));
@@ -159,7 +156,7 @@ export class ProjectBoardComponent implements OnInit, OnDestroy {
     this.assigneeFilter.set(this.defaultAssigneeFilter());
     this.loadBoard();
     this.loadProjectDetails();
-    if (this.authService.hasPermission('projects.members')) {
+    if (this.authService.hasPermission('projects.members') || this.authService.currentUser()?.role === 'manager') {
       this.ensureAllUsersLoaded();
     }
 
@@ -183,7 +180,9 @@ export class ProjectBoardComponent implements OnInit, OnDestroy {
   }
 
   private defaultAssigneeFilter(): string {
+    const me = this.authService.currentUser();
     const isManagerScope =
+      me?.role === 'manager' ||
       this.authService.hasPermission('projects.view_all') ||
       this.authService.hasPermission('tasks.edit_any') ||
       this.authService.hasPermission('tasks.move_any');
@@ -254,25 +253,50 @@ export class ProjectBoardComponent implements OnInit, OnDestroy {
   }
 
   canDragTask(task: Task): boolean {
-    if (this.authService.hasPermission('tasks.move_any')) {
+    const me = this.authService.currentUser();
+    if (!me) return false;
+
+    if (me.role === 'manager' || this.authService.hasPermission('tasks.move_any')) {
       return true;
     }
-    const me = this.authService.currentUser();
-    return this.authService.hasPermission('tasks.move_own') && !!me && task.assignee?.id === me.id;
+
+    const canMoveOwn = me.role === 'employee' || this.authService.hasPermission('tasks.move_own');
+    return canMoveOwn && task.assignee?.id === me.id;
+  }
+
+  onDragStarted(): void {
+    this.isDragging = true;
+  }
+
+  onDragEnded(): void {
+    setTimeout(() => {
+      this.isDragging = false;
+    }, 120);
+  }
+
+  openTaskCard(task: Task): void {
+    if (this.isDragging) return;
+    this.selectedTask.set(task);
   }
 
   onDrop(event: CdkDragDrop<Task[]>, targetColumn: WorkflowColumn): void {
-    if (this.isDragPausedByFilter()) return;
     if (event.previousContainer === event.container && event.previousIndex === event.currentIndex) {
       return;
     }
 
-    const movedTask = event.previousContainer.data[event.previousIndex];
-    if (!movedTask || !this.canDragTask(movedTask)) return;
+    const movedTask: Task | undefined =
+      (event.item.data as Task | undefined) ?? event.previousContainer.data[event.previousIndex];
 
-    const changedColumn = event.previousContainer !== event.container;
+    if (!movedTask || !this.canDragTask(movedTask)) {
+      this.toast.error('You can only move tasks assigned to you.');
+      return;
+    }
 
-    if (!changedColumn) {
+    const sourceColumnId = movedTask.workflow_column_id;
+    const changedColumn = sourceColumnId !== targetColumn.id;
+
+    // Update visible list immediately for smooth CDK animation
+    if (event.previousContainer === event.container) {
       moveItemInArray(event.container.data, event.previousIndex, event.currentIndex);
     } else {
       transferArrayItem(
@@ -281,12 +305,39 @@ export class ProjectBoardComponent implements OnInit, OnDestroy {
         event.previousIndex,
         event.currentIndex
       );
-      movedTask.workflow_column_id = targetColumn.id;
     }
 
-    this.columns.update((cols) => [...cols]);
+    // Determine target position in the underlying full column task list
+    const targetColObj = this.columns().find((c) => c.id === targetColumn.id);
+    const fullTargetTasks = (targetColObj?.tasks ?? []).filter((t) => t.id !== movedTask.id);
+    const neighborAfter = event.container.data[event.currentIndex + 1];
+    let fullTargetIndex = fullTargetTasks.length;
+    if (neighborAfter) {
+      const idx = fullTargetTasks.findIndex((t) => t.id === neighborAfter.id);
+      if (idx !== -1) fullTargetIndex = idx;
+    }
 
-    this.taskService.moveTask(movedTask.id, targetColumn.id, event.currentIndex).subscribe({
+    // Update underlying columns signal cleanly
+    this.columns.update((cols) =>
+      cols.map((col) => {
+        const remaining = (col.tasks ?? []).filter((t) => t.id !== movedTask.id);
+        if (col.id === targetColumn.id) {
+          const updatedTask: Task = { ...movedTask, workflow_column_id: targetColumn.id };
+          const nextTasks = [...remaining];
+          nextTasks.splice(fullTargetIndex, 0, updatedTask);
+          return {
+            ...col,
+            tasks: nextTasks.map((t, idx) => ({ ...t, position: idx }))
+          };
+        }
+        return {
+          ...col,
+          tasks: remaining.map((t, idx) => ({ ...t, position: idx }))
+        };
+      })
+    );
+
+    this.taskService.moveTask(movedTask.id, targetColumn.id, fullTargetIndex).subscribe({
       next: () => {
         if (changedColumn) {
           this.toast.success(`Moved ${movedTask.key} to ${targetColumn.name}.`);
@@ -310,7 +361,7 @@ export class ProjectBoardComponent implements OnInit, OnDestroy {
       assignee_id: null,
       due_date: ''
     });
-    if (this.authService.hasPermission('projects.members')) {
+    if (this.authService.hasPermission('projects.members') || this.authService.currentUser()?.role === 'manager') {
       this.ensureAllUsersLoaded();
     }
     this.showTaskModal.set(true);
