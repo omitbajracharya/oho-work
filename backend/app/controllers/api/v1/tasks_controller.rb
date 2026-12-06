@@ -68,16 +68,28 @@ module Api
       def update
         authorize @task
         previous_assignee_id = @task.assignee_id
+        previous_column_id = @task.workflow_column_id
         @task.update!(task_params)
+        @task.reload
 
         RealtimeBroadcaster.board_event(@task.project, event: "task_updated", task_id: @task.id, actor: current_user)
-        if @task.assignee.present? && @task.assignee_id != previous_assignee_id && @task.assignee_id != current_user.id
-          RealtimeBroadcaster.notify_user(
-            @task.assignee,
-            title: "Task Assigned (#{@task.key})",
-            message: "#{current_user.name} assigned \"#{@task.title}\" to you.",
-            category: "task"
-          )
+
+        if @task.assignee.present? && @task.assignee_id != current_user.id
+          if @task.assignee_id != previous_assignee_id
+            RealtimeBroadcaster.notify_user(
+              @task.assignee,
+              title: "Task Assigned (#{@task.key})",
+              message: "#{current_user.name} assigned \"#{@task.title}\" to you.",
+              category: "task"
+            )
+          elsif @task.workflow_column_id != previous_column_id
+            RealtimeBroadcaster.notify_user(
+              @task.assignee,
+              title: "Task Moved (#{@task.key})",
+              message: "#{current_user.name} moved \"#{@task.title}\" to #{@task.workflow_column.name}.",
+              category: "task"
+            )
+          end
         end
 
         render json: { task: TaskBlueprint.render_as_hash(@task, view: :detailed) }, status: :ok
