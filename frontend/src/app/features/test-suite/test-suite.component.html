@@ -1,0 +1,149 @@
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+  <div>
+    <h1 class="h4 fw-bold mb-1">Frontend &amp; Integration Test Suite</h1>
+    <p class="text-muted small mb-0">
+      Manager verification runner for Angular guards, services, modals, and live Rails API / ActionCable endpoints.
+    </p>
+  </div>
+
+  <div class="d-flex align-items-center gap-2">
+    <button
+      type="button"
+      class="btn btn-outline-secondary btn-sm"
+      [disabled]="runningAll()"
+      (click)="resetResults()"
+    >
+      <i class="bi bi-arrow-counterclockwise me-1"></i>Reset
+    </button>
+
+    <button
+      type="button"
+      class="btn btn-primary btn-sm"
+      [disabled]="runningAll()"
+      (click)="runAll()"
+    >
+      @if (runningAll()) {
+        <span class="spinner-border spinner-border-sm me-1"></span>Running Suite...
+      } @else {
+        <i class="bi bi-play-fill me-1"></i>Run All ({{ filteredTests().length }})
+      }
+    </button>
+  </div>
+</div>
+
+<!-- Summary KPI Strip -->
+<div class="row g-3 mb-3">
+  <div class="col-6 col-md-3">
+    <div class="oho-card p-3">
+      <div class="text-muted small">Total Test Cases</div>
+      <div class="h4 fw-bold mb-0">{{ stats().total }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="oho-card p-3">
+      <div class="text-muted small">Passed</div>
+      <div class="h4 fw-bold text-success mb-0">{{ stats().passed }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="oho-card p-3">
+      <div class="text-muted small">Failed</div>
+      <div class="h4 fw-bold text-danger mb-0">{{ stats().failed }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="oho-card p-3">
+      <div class="text-muted small">CLI Runner</div>
+      <div class="small fw-semibold font-monospace mt-1">npm test -- --watch=false</div>
+    </div>
+  </div>
+</div>
+
+<!-- Suite Filter Tabs -->
+<div class="d-flex flex-wrap gap-2 mb-3">
+  @for (s of suites; track s) {
+    <button
+      type="button"
+      class="btn btn-sm"
+      [class.btn-primary]="selectedSuite() === s"
+      [class.btn-outline-secondary]="selectedSuite() !== s"
+      (click)="selectedSuite.set(s)"
+    >
+      {{ s === 'ALL' ? 'All Suites' : s }}
+    </button>
+  }
+</div>
+
+<!-- Test Cases Table -->
+<div class="oho-card overflow-hidden">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr class="small text-uppercase text-muted">
+          <th style="width: 85px;">ID</th>
+          <th style="width: 150px;">Suite</th>
+          <th>Test Case &amp; Spec File</th>
+          <th>Assertion Output</th>
+          <th style="width: 110px;">Status</th>
+          <th style="width: 90px;">Time</th>
+          <th style="width: 95px;" class="text-end">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (tc of filteredTests(); track tc.id) {
+          <tr>
+            <td class="fw-bold font-monospace small">{{ tc.id }}</td>
+            <td>
+              <span class="badge text-bg-light border text-dark">{{ tc.suite }}</span>
+            </td>
+            <td>
+              <div class="fw-semibold small text-dark">{{ tc.title }}</div>
+              <div class="text-muted" style="font-size: 0.78rem;">{{ tc.description }}</div>
+              <div class="font-monospace text-primary" style="font-size: 0.72rem;">{{ tc.specFile }}</div>
+            </td>
+            <td class="small">
+              <span
+                [class.text-success]="tc.status === 'passed'"
+                [class.text-danger]="tc.status === 'failed'"
+                [class.text-muted]="tc.status === 'idle' || tc.status === 'running'"
+              >
+                {{ tc.detail }}
+              </span>
+            </td>
+            <td>
+              @switch (tc.status) {
+                @case ('passed') {
+                  <span class="badge text-bg-success"><i class="bi bi-check-circle me-1"></i>PASS</span>
+                }
+                @case ('failed') {
+                  <span class="badge text-bg-danger"><i class="bi bi-x-circle me-1"></i>FAIL</span>
+                }
+                @case ('running') {
+                  <span class="badge text-bg-warning text-dark">
+                    <span class="spinner-border spinner-border-sm me-1" style="width: 0.65rem; height: 0.65rem;"></span>RUN
+                  </span>
+                }
+                @default {
+                  <span class="badge text-bg-secondary">IDLE</span>
+                }
+              }
+            </td>
+            <td class="small text-muted font-monospace">
+              {{ tc.durationMs !== null ? tc.durationMs + ' ms' : '—' }}
+            </td>
+            <td class="text-end">
+              <button
+                type="button"
+                class="btn btn-outline-primary btn-sm"
+                [disabled]="tc.status === 'running' || runningAll()"
+                (click)="runSingle(tc.id)"
+              >
+                <i class="bi bi-play-fill"></i> Run
+              </button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

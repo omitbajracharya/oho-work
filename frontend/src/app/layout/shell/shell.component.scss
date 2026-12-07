@@ -377,3 +377,25 @@
     margin: 0.35rem 0;
   }
 }
+
+.topbar-dropdown--notifications {
+  width: 340px;
+  max-width: calc(100vw - 1.5rem);
+  max-height: 380px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  word-break: break-word;
+}
+
+@media (max-width: 575.98px) {
+  .topbar-dropdown--notifications {
+    position: fixed;
+    top: 3.75rem;
+    left: 0.75rem;
+    right: 0.75rem;
+    width: auto;
+    max-width: none;
+    max-height: 65vh;
+    z-index: 1060;
+  }
+}

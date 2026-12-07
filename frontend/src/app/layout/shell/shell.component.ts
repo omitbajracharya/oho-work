@@ -94,6 +94,9 @@ export class ShellComponent implements OnInit {
     if (url.startsWith('/permissions')) {
       return { section: 'Administration', label: 'Role Permissions' };
     }
+    if (url.startsWith('/test-suite')) {
+      return { section: 'Administration', label: 'Test Suite' };
+    }
     return { section: 'Workspace', label: 'Dashboard' };
   });
 

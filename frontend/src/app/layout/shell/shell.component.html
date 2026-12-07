@@ -83,15 +83,27 @@
           <span>Users & Onboarding</span>
         </a>
 
-                        <a
-                  *appHasPermission="'permissions.manage'"
-                  routerLink="/permissions"
-                  class="topbar-dropdown__item"
-                  (click)="closeAllMenus()"
-                >
-                  <i class="bi bi-shield-check"></i>
-                  <span>Role Permissions</span>
-                </a>
+                                <a
+          *appHasPermission="'permissions.manage'"
+          routerLink="/permissions"
+          routerLinkActive="shell__nav-link--active"
+          class="shell__nav-link"
+          (click)="closeAllMenus()"
+        >
+          <i class="bi bi-shield-check"></i>
+          <span>Role Permissions</span>
+        </a>
+
+        <a
+          *appHasPermission="'permissions.manage'"
+          routerLink="/test-suite"
+          routerLinkActive="shell__nav-link--active"
+          class="shell__nav-link"
+          (click)="closeAllMenus()"
+        >
+          <i class="bi bi-check2-circle"></i>
+          <span>Test Suite</span>
+        </a>
 
                 <button
                   type="button"
@@ -206,7 +218,7 @@
           </button>
 
           @if (notifMenuOpen()) {
-            <div class="topbar-dropdown" style="width: 320px; max-height: 380px; overflow-y: auto;">
+            <div class="topbar-dropdown topbar-dropdown--notifications">
               <div class="topbar-dropdown__header d-flex justify-content-between align-items-center">
                 <span>Notifications</span>
                 @if (realtime.notifications().length > 0) {
@@ -262,15 +274,27 @@
                   <i class="bi bi-clock-history"></i>
                   <span>My Timesheets</span>
                 </a>
-                                <a
-                  *appHasPermission="'permissions.manage'"
-                  routerLink="/permissions"
-                  class="topbar-dropdown__item"
-                  (click)="closeAllMenus()"
-                >
-                  <i class="bi bi-shield-check"></i>
-                  <span>Role Permissions</span>
-                </a>
+                                        <a
+          *appHasPermission="'permissions.manage'"
+          routerLink="/permissions"
+          routerLinkActive="shell__nav-link--active"
+          class="shell__nav-link"
+          (click)="closeAllMenus()"
+        >
+          <i class="bi bi-shield-check"></i>
+          <span>Role Permissions</span>
+        </a>
+
+        <a
+          *appHasPermission="'permissions.manage'"
+          routerLink="/test-suite"
+          routerLinkActive="shell__nav-link--active"
+          class="shell__nav-link"
+          (click)="closeAllMenus()"
+        >
+          <i class="bi bi-check2-circle"></i>
+          <span>Test Suite</span>
+        </a>
 
                 <button
                   type="button"
