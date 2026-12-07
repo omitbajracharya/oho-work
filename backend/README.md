@@ -1,26 +1,21 @@
-# OHO Work — Full-Stack Project Management & RBAC Platform
+# OHO Work - Rails 8.1 API Backend
 
-OHO Work is a full-stack project management, Kanban task tracking, daily standup, and weekly timesheet approval platform built with **Ruby on Rails 8 (API-only)** and **Zoneless Angular**.
+RESTful JSON API and ActionCable WebSocket server for **OHO Work**.
 
-## Architecture & Tech Stack
+See the [root repository README](../README.md) for full architecture, live deployment links, demo credentials, and monorepo setup.
 
-* **Monorepo Structure**
-  * `backend/` — Ruby on Rails 8 API, PostgreSQL, Blueprinter serializers, Pundit authorization, RSpec + Rswag OpenAPI documentation (`/api-docs`).
-  * `frontend/` — Zoneless Angular (`provideZonelessChangeDetection()`), Signals (`signal`, `computed`), Bootstrap 5, Bootstrap Icons, and Angular CDK Drag-and-Drop.
-* **Authentication & Security**
-  * Short-lived HS256 JWT access tokens paired with single-use rotated refresh tokens (`POST /api/v1/auth/refresh`).
-  * Account lockout after 5 consecutive failed login attempts (`423 Locked`, `"code": "account_locked"`).
-  * Single-flight `shareReplay(1)` HTTP interceptor in Angular that intercepts `401` (`"code": "token_expired"`), rotates tokens once, and replays queued requests transparently.
-* **Dynamic Role-Permission Matrix**
-  * 19 granular permissions grouped across **Projects**, **Tasks**, **Daily Updates**, **Timesheets**, and **Administration**, persisted in PostgreSQL (`permissions` & `role_permissions`).
-  * Enforced simultaneously on the backend via Pundit policies (`user.can?(...)`) and on the frontend via `permissionGuard(...)` and the reactive `*appHasPermission` structural directive.
-* **Standardized API Error Contract**
-  ```json
-  {
-    "status": 401,
-    "error": {
-      "code": "token_expired",
-      "message": "Access token has expired.",
-      "details": []
-    }
-  }
+## Quick Commands
+
+```bash
+bundle install
+bundle exec rails db:prepare
+bundle exec rails db:seed
+bundle exec rails server -p 3000
+```
+
+## API Documentation & Tests
+
+- **OpenAPI / Swagger UI:** `http://localhost:3000/api-docs`
+- **Health Check:** `http://localhost:3000/up`
+- **WebSocket Endpoint:** `ws://localhost:3000/cable?token=<JWT>`
+- **Run RSpec & Regenerate Swagger:** `bundle exec rake rswag:specs:swaggerize`
