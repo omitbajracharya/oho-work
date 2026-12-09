@@ -1,11 +1,9 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, catchError, finalize, map, shareReplay, switchMap, throwError } from 'rxjs';
+import { catchError, switchMap, throwError } from 'rxjs';
 import { AuthService } from '../services/auth.service';
 import { ApiErrorBody } from '../models/api.models';
-
-let activeRefresh$: Observable<string> | null = null;
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const authService = inject(AuthService);
@@ -29,20 +27,10 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       const errorCode = body?.error?.code;
 
       if (error.status === 401 && errorCode === 'token_expired') {
-        if (!activeRefresh$) {
-          activeRefresh$ = authService.refreshTokens().pipe(
-            map((res) => res.access_token),
-            shareReplay(1),
-            finalize(() => {
-              activeRefresh$ = null;
-            })
-          );
-        }
-
-        return activeRefresh$.pipe(
-          switchMap((newToken) => {
+        return authService.refreshTokens().pipe(
+          switchMap((tokens) => {
             const retryReq = req.clone({
-              setHeaders: { Authorization: `Bearer ${newToken}` }
+              setHeaders: { Authorization: `Bearer ${tokens.access_token}` }
             });
             return next(retryReq);
           }),

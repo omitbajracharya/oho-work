@@ -104,15 +104,6 @@
           <i class="bi bi-check2-circle"></i>
           <span>Test Suite</span>
         </a>
-
-                <button
-                  type="button"
-                  class="topbar-dropdown__item"
-                  (click)="openChangePasswordModal()"
-                >
-                  <i class="bi bi-key"></i>
-                  <span>Change Password</span>
-                </button>
       </ng-container>
     </nav>
 
@@ -274,36 +265,24 @@
                   <i class="bi bi-clock-history"></i>
                   <span>My Timesheets</span>
                 </a>
-                                        <a
-          *appHasPermission="'permissions.manage'"
-          routerLink="/permissions"
-          routerLinkActive="shell__nav-link--active"
-          class="shell__nav-link"
-          (click)="closeAllMenus()"
-        >
-          <i class="bi bi-shield-check"></i>
-          <span>Role Permissions</span>
-        </a>
-
-        <a
-          *appHasPermission="'permissions.manage'"
-          routerLink="/test-suite"
-          routerLinkActive="shell__nav-link--active"
-          class="shell__nav-link"
-          (click)="closeAllMenus()"
-        >
-          <i class="bi bi-check2-circle"></i>
-          <span>Test Suite</span>
-        </a>
-
-                <button
-                  type="button"
+                <a
+                  *appHasPermission="'permissions.manage'"
+                  routerLink="/permissions"
                   class="topbar-dropdown__item"
-                  (click)="openChangePasswordModal()"
+                  (click)="closeAllMenus()"
                 >
-                  <i class="bi bi-key"></i>
-                  <span>Change Password</span>
-                </button>
+                  <i class="bi bi-shield-check"></i>
+                  <span>Role Permissions</span>
+                </a>
+                <a
+                  *appHasPermission="'permissions.manage'"
+                  routerLink="/test-suite"
+                  class="topbar-dropdown__item"
+                  (click)="closeAllMenus()"
+                >
+                  <i class="bi bi-check2-circle"></i>
+                  <span>Test Suite</span>
+                </a>
 
                 <div class="topbar-dropdown__divider"></div>
 

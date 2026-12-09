@@ -1,7 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { Observable, catchError, map, of, tap, throwError } from 'rxjs';
+import { Observable, catchError, finalize, map, of, shareReplay, tap, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AuthResponse, User } from '../models/api.models';
 
@@ -14,6 +14,8 @@ export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
   private readonly apiUrl = environment.apiUrl;
+
+  private activeRefresh$: Observable<AuthResponse> | null = null;
 
   readonly currentUser = signal<User | null>(this.loadStoredUser());
   readonly isAuthenticated = computed(() => !!this.currentUser() && !!this.getAccessToken());
@@ -48,9 +50,19 @@ export class AuthService {
       return throwError(() => new Error('No refresh token available'));
     }
 
-    return this.http
-      .post<AuthResponse>(`${this.apiUrl}/auth/refresh`, { refresh_token: refreshToken })
-      .pipe(tap((res) => this.persistSession(res)));
+    if (!this.activeRefresh$) {
+      this.activeRefresh$ = this.http
+        .post<AuthResponse>(`${this.apiUrl}/auth/refresh`, { refresh_token: refreshToken })
+        .pipe(
+          tap((res) => this.persistSession(res)),
+          shareReplay(1),
+          finalize(() => {
+            this.activeRefresh$ = null;
+          })
+        );
+    }
+
+    return this.activeRefresh$;
   }
 
   fetchMe(): Observable<User> {
@@ -75,7 +87,7 @@ export class AuthService {
     });
   }
 
-    changePassword(payload: {
+  changePassword(payload: {
     current_password: string;
     new_password: string;
     new_password_confirmation: string;
